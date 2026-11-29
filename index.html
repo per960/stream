@@ -158,6 +158,10 @@
             </div>
 
             <div id="form-live" class="form-group">
+                <div class="toggle-badge">
+                    <span>Live Streaming</span>
+                    <input type="checkbox" id="chk-live-stream" onchange="toggleLiveStream(this.checked)">
+                </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px;">
                     <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-eye"></i> Preview</button>
                     <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="fullscreenLivePreview()"><i class="fa-solid fa-expand"></i> Fullscreen</button>
@@ -457,6 +461,30 @@ NEWS</textarea>
             const c2 = document.getElementById(id2) ? document.getElementById(id2).value : '#000';
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
         }
+
+        async function loadLiveStatus() {
+            if (!activeOperator) return;
+            const { data } = await db
+                .from('operators')
+                .select('is_live')
+                .eq('code', activeOperator)
+                .maybeSingle();
+            const chk = document.getElementById('chk-live-stream');
+            if (chk) chk.checked = Boolean(data && data.is_live);
+        }
+
+        window.toggleLiveStream = async function(isChecked) {
+            if (!activeOperator) return;
+            const { error } = await db
+                .from('operators')
+                .update({ is_live: isChecked })
+                .eq('code', activeOperator);
+            if (error) {
+                alert("Error updating live streaming status: " + error.message);
+                const chk = document.getElementById('chk-live-stream');
+                if (chk) chk.checked = !isChecked;
+            }
+        };
 
         window.loadLivePreview = async function() {
             const liveIframe = document.getElementById('live-preview-iframe');
@@ -824,6 +852,7 @@ NEWS</textarea>
             document.getElementById('dashboard').style.display = 'flex'; 
             document.getElementById('display-code').textContent = code;
             
+            await loadLiveStatus();
             await loadData();
         }
 
@@ -857,6 +886,7 @@ NEWS</textarea>
                 saveWrapperVideo.style.display = 'none';
                 saveWrapperControls.style.display = 'none';
                 adminCard.classList.remove('full-height');
+                loadLiveStatus();
             } else { 
                 document.getElementById(targetForm).appendChild(saveWrapperVideo);
                 saveWrapperVideo.style.display = 'block';
