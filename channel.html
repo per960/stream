@@ -40,6 +40,10 @@
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
         }
 
+        #iframe1 {
+            pointer-events: auto;
+        }
+
         #overlay-scaler {
             position: absolute;
             top: 0;
@@ -262,7 +266,7 @@
 
                     if (livePlayer) {
                         const parentHost = window.location.hostname || 'per960.github.io';
-                        livePlayer.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${parentHost}&muted=false&autoplay=true`;
+                        livePlayer.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${parentHost}&muted=true&autoplay=true`;
                         livePlayer.style.display = 'block';
                     }
                 }
