@@ -130,12 +130,12 @@
             
             <div id="form-video" class="form-group active">
                 <div id="test-player-container" style="display:none;">
-                    <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allowfullscreen></iframe>
+                    <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     <video id="test-video-player" width="100%" height="250" controls style="display:none; background:#000; object-fit: contain;"></video>
                 </div>
                 <button type="button" class="action-btn test-btn" onclick="testCurrentURL()"><i class="fa-solid fa-magnifying-glass"></i> Test Player</button>
                 
-                <label>Source URL (YouTube or MP4)</label>
+                <label>Source URL (YouTube, Twitch, or MP4)</label>
                 <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
                 
                 <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
@@ -462,6 +462,40 @@ NEWS</textarea>
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
         }
 
+        function buildTwitchEmbedUrl(input, allowPlainChannel = false) {
+            const raw = (input || '').trim();
+            if (!raw) return null;
+            const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
+
+            if (raw.toLowerCase().includes('twitch.tv')) {
+                try {
+                    const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
+                    if (parsed.searchParams.has('video')) {
+                        const vid = parsed.searchParams.get('video');
+                        return `https://player.twitch.tv/?video=${encodeURIComponent(vid)}&parent=${parentHost}&autoplay=true&muted=false`;
+                    }
+                    if (parsed.searchParams.has('channel')) {
+                        const ch = parsed.searchParams.get('channel');
+                        return `https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${parentHost}&autoplay=true&muted=false`;
+                    }
+                    const vodMatch = parsed.pathname.match(/\/videos\/(\d+)/);
+                    if (vodMatch && vodMatch[1]) {
+                        return `https://player.twitch.tv/?video=v${vodMatch[1]}&parent=${parentHost}&autoplay=true&muted=false`;
+                    }
+                    const pathParts = parsed.pathname.split('/').filter(Boolean);
+                    if (pathParts.length > 0 && pathParts[0].toLowerCase() !== 'videos') {
+                        return `https://player.twitch.tv/?channel=${encodeURIComponent(pathParts[0])}&parent=${parentHost}&autoplay=true&muted=false`;
+                    }
+                } catch (e) {}
+            }
+
+            if (allowPlainChannel) {
+                return `https://player.twitch.tv/?channel=${encodeURIComponent(raw)}&parent=${parentHost}&autoplay=true&muted=false`;
+            }
+
+            return null;
+        }
+
         async function loadLiveStatus() {
             if (!activeOperator) return;
             const { data } = await db
@@ -501,14 +535,16 @@ NEWS</textarea>
                 return;
             }
 
-            const channel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
-            if (!channel) {
+            const rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
+            if (!rawChannel) {
                 alert("No Twitch username set for this operator. Contact Admin.");
                 return;
             }
 
-            const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-            liveIframe.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${parentHost}&muted=false`;
+            const embedUrl = buildTwitchEmbedUrl(rawChannel, true);
+            if (embedUrl) {
+                liveIframe.src = embedUrl;
+            }
         };
 
         window.fullscreenLivePreview = function() {
@@ -693,8 +729,10 @@ NEWS</textarea>
             const url = inputUrl.value.trim();
             if (!url) return;
             
-            if (url.includes('/live/') || url.includes('live_stream')) {
-                inputDuration.value = "00:00:00"; 
+            if (url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv')) {
+                if (inputDuration.value === "Fetching..." || !inputDuration.value) {
+                    inputDuration.value = "00:00:00";
+                }
                 inputDuration.dispatchEvent(new Event('input'));
                 return;
             }
@@ -777,7 +815,8 @@ NEWS</textarea>
             
             container.style.display = 'block';
             
-            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/))([^&#?]+)/);
+            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
+            const twitchEmbed = buildTwitchEmbedUrl(url, false);
             
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) { 
                 videoPlayer.style.display = 'none';
@@ -786,6 +825,13 @@ NEWS</textarea>
                 
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`; 
+            } else if (twitchEmbed) {
+                videoPlayer.style.display = 'none';
+                videoPlayer.pause();
+                videoPlayer.src = '';
+
+                iframePlayer.style.display = 'block';
+                iframePlayer.src = twitchEmbed;
             } else { 
                 iframePlayer.style.display = 'none';
                 iframePlayer.src = '';
