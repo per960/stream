@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Channel Manager</title>
+    <title>MY TV PLAYOUT</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -65,8 +65,7 @@
         .table-wrapper { width: 100%; } 
         table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
-        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; text-decoration: none; word-break: break-word;}
-        .name-text:hover { text-decoration: underline; }
+        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; word-break: break-word; display: block; }
         .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
         .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
         .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
@@ -464,6 +463,17 @@ NEWS</textarea>
             const c1 = document.getElementById(id1) ? document.getElementById(id1).value : '#000';
             const c2 = document.getElementById(id2) ? document.getElementById(id2).value : '#000';
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
+        }
+
+        function getSeededShuffle(arr, seed) {
+            const res = arr.slice();
+            let s = (seed + 1) * 9301 + 49297;
+            for (let i = res.length - 1; i > 0; i--) {
+                s = (s * 9301 + 49297) % 233280;
+                const j = Math.floor((s / 233280) * (i + 1));
+                [res[i], res[j]] = [res[j], res[i]];
+            }
+            return res;
         }
 
         function extractTwitchVodId(raw) {
@@ -1143,17 +1153,18 @@ NEWS</textarea>
                 matchedIndex = rows.findIndex(r => r.getAttribute('data-url') === activeInstantUrl);
             }
 
-            // 2. Check strict Start/End schedule match
+            // 2. Check strict Start/End schedule match (skip unscheduled 00:00:00 rows)
             if (matchedIndex === -1) {
                 for (let i = 0; i < rows.length; i++) {
                     const row = rows[i];
                     if (!row.cells || row.cells.length < 2) continue;
-                    const startSecs = window.timeToSec(row.cells[0].innerText);
+                    const startStr = row.cells[0].innerText.trim();
+                    if (startStr === '00:00:00' || !startStr) continue;
+
+                    const startSecs = window.timeToSec(startStr);
                     const durSecs = window.timeToSec(row.cells[1].innerText);
                     if (durSecs <= 0) continue;
                     const endSecs = (startSecs + durSecs) % 86400;
-
-                    if (startSecs === 0 && endSecs === 0) continue;
 
                     if (startSecs <= endSecs) {
                         if (currentSecs >= startSecs && currentSecs < endSecs) { matchedIndex = i; break; }
@@ -1163,25 +1174,35 @@ NEWS</textarea>
                 }
             }
 
-            // 3. Fallback: continuous loop match (same as channel.html)
+            // 3. Fallback: random playback for unscheduled (00:00:00) videos
             if (matchedIndex === -1) {
-                let totalDuration = 0;
-                const durations = rows.map(row => {
-                    const d = (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0;
-                    totalDuration += d;
-                    return d;
+                const unscheduled = [];
+                rows.forEach((row, idx) => {
+                    if (!row.cells || row.cells.length < 2) return;
+                    const startStr = row.cells[0].innerText.trim();
+                    const durSecs = window.timeToSec(row.cells[1].innerText) || 0;
+                    if ((startStr === '00:00:00' || !startStr) && durSecs > 0) {
+                        unscheduled.push({ idx, dur: durSecs });
+                    }
                 });
 
+                const pool = unscheduled.length > 0 ? unscheduled : rows.map((row, idx) => ({
+                    idx,
+                    dur: (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0
+                })).filter(item => item.dur > 0);
+
+                const totalDuration = pool.reduce((sum, item) => sum + item.dur, 0);
                 if (totalDuration > 0) {
+                    const cycle = Math.floor(currentSecs / totalDuration);
+                    const shuffled = getSeededShuffle(pool, cycle);
                     const playTime = currentSecs % totalDuration;
                     let runningSum = 0;
-                    for (let i = 0; i < rows.length; i++) {
-                        const vidDur = durations[i];
-                        if (playTime >= runningSum && playTime < runningSum + vidDur) {
-                            matchedIndex = i;
+                    for (let i = 0; i < shuffled.length; i++) {
+                        if (playTime >= runningSum && playTime < runningSum + shuffled[i].dur) {
+                            matchedIndex = shuffled[i].idx;
                             break;
                         }
-                        runningSum += vidDur;
+                        runningSum += shuffled[i].dur;
                     }
                 }
             }
@@ -1319,7 +1340,7 @@ NEWS</textarea>
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
                     const attrUrl = (item.url || '').replace(/"/g, '&quot;');
-                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
