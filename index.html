@@ -67,6 +67,7 @@
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
         .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; text-decoration: none; word-break: break-word;}
         .name-text:hover { text-decoration: underline; }
+        .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
         .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
         .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
         .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
@@ -80,6 +81,8 @@
         #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 2px solid var(--border-color); background: #000; }
         #live-preview-container { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
         #live-preview-iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
+        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 8px; margin-top: 10px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
+        .live-status-pill.on { background: rgba(40, 167, 69, 0.2); border-color: #28a745; color: #28a745; }
         h3 { font-size: 15px; margin-top: 0px; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 12px; color: #fff;}
         .input-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; } 
         .input-row > div { flex: 1; min-width: 110px; }
@@ -160,17 +163,15 @@
             </div>
 
             <div id="form-live" class="form-group">
-                <div class="toggle-badge">
-                    <span>Live Streaming</span>
-                    <input type="checkbox" id="chk-live-stream" onchange="toggleLiveStream(this.checked)">
-                </div>
-                <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                    <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-eye"></i> Preview</button>
-                    <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="fullscreenLivePreview()"><i class="fa-solid fa-expand"></i> Fullscreen</button>
-                </div>
+                <button type="button" class="action-btn" style="margin-bottom: 12px;" onclick="loadLivePreview()"><i class="fa-solid fa-eye"></i> Preview</button>
                 <div id="live-preview-container">
                     <iframe id="live-preview-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                 </div>
+                <div style="display: flex; gap: 10px; margin-top: 12px;">
+                    <button type="button" id="btn-start-live" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true)"><i class="fa-solid fa-play"></i> Start Live</button>
+                    <button type="button" id="btn-stop-live" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false)"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                </div>
+                <div id="live-status-pill" class="live-status-pill">Live Status: OFF</div>
             </div>
 
             <div id="form-text" class="form-group">
@@ -449,6 +450,7 @@ NEWS</textarea>
         let activeOperator = null;
         let currentTable = 'url_playlist'; 
         let editId = null;
+        let activeInstantUrl = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
         if (!localDeviceId) {
@@ -511,6 +513,18 @@ NEWS</textarea>
             return null;
         }
 
+        function updateLiveStatusUI(isLive) {
+            const pill = document.getElementById('live-status-pill');
+            if (!pill) return;
+            if (isLive) {
+                pill.classList.add('on');
+                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:9px; margin-right:6px;"></i> Live Status: ON AIR';
+            } else {
+                pill.classList.remove('on');
+                pill.textContent = 'Live Status: OFF';
+            }
+        }
+
         async function loadLiveStatus() {
             if (!activeOperator) return;
             const { data } = await db
@@ -518,20 +532,21 @@ NEWS</textarea>
                 .select('is_live')
                 .eq('code', activeOperator)
                 .maybeSingle();
-            const chk = document.getElementById('chk-live-stream');
-            if (chk) chk.checked = Boolean(data && data.is_live);
+            updateLiveStatusUI(Boolean(data && data.is_live));
         }
 
-        window.toggleLiveStream = async function(isChecked) {
+        window.setLiveStream = async function(isLive) {
             if (!activeOperator) return;
             const { error } = await db
                 .from('operators')
-                .update({ is_live: isChecked })
+                .update({ is_live: isLive })
                 .eq('code', activeOperator);
             if (error) {
                 alert("Error updating live streaming status: " + error.message);
-                const chk = document.getElementById('chk-live-stream');
-                if (chk) chk.checked = !isChecked;
+            } else {
+                if (isLive) activeInstantUrl = null;
+                updateLiveStatusUI(isLive);
+                highlightCurrentVideo();
             }
         };
 
@@ -562,13 +577,6 @@ NEWS</textarea>
             }
         };
 
-        window.fullscreenLivePreview = function() {
-            const container = document.getElementById('live-preview-container');
-            if (!container) return;
-            if (container.requestFullscreen) container.requestFullscreen();
-            else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen();
-        };
-
         window.playInstantVideo = async function(safeUrl, safeName) {
             if (!activeOperator) return;
             const url = decodeURIComponent(atob(safeUrl));
@@ -586,8 +594,9 @@ NEWS</textarea>
             if (error) {
                 alert("Error playing instantly: " + error.message);
             } else {
-                const chk = document.getElementById('chk-live-stream');
-                if (chk) chk.checked = false;
+                activeInstantUrl = url;
+                updateLiveStatusUI(false);
+                highlightCurrentVideo();
                 statusBadge.style.display = 'block';
                 statusBadge.style.backgroundColor = '#28a745';
                 statusBadge.style.color = '#fff';
@@ -1121,36 +1130,82 @@ NEWS</textarea>
 
         window.highlightCurrentVideo = function() {
             if (currentTable !== 'url_playlist') return;
+            const rows = Array.from(document.querySelectorAll('#data-list table tbody tr'));
+            if (!rows.length) return;
+
             const now = new Date();
             const currentSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-            const rows = document.querySelectorAll('#data-list table tbody tr');
-            rows.forEach(row => {
-                if(!row.cells || row.cells.length < 2) return;
-                const startStr = row.cells[0].innerText;
-                const durStr = row.cells[1].innerText;
-                
-                const startSecs = window.timeToSec(startStr);
-                const durSecs = window.timeToSec(durStr);
-                const endSecs = startSecs + durSecs;
+            let matchedIndex = -1;
 
-                let isPlaying = false;
-                if (endSecs > 86400) {
-                    if (currentSecs >= startSecs || currentSecs < (endSecs % 86400)) isPlaying = true;
-                } else {
-                    if (currentSecs >= startSecs && currentSecs < endSecs) isPlaying = true;
+            // 1. Check Instant Play match first
+            if (activeInstantUrl) {
+                matchedIndex = rows.findIndex(r => r.getAttribute('data-url') === activeInstantUrl);
+            }
+
+            // 2. Check strict Start/End schedule match
+            if (matchedIndex === -1) {
+                for (let i = 0; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row.cells || row.cells.length < 2) continue;
+                    const startSecs = window.timeToSec(row.cells[0].innerText);
+                    const durSecs = window.timeToSec(row.cells[1].innerText);
+                    if (durSecs <= 0) continue;
+                    const endSecs = (startSecs + durSecs) % 86400;
+
+                    if (startSecs === 0 && endSecs === 0) continue;
+
+                    if (startSecs <= endSecs) {
+                        if (currentSecs >= startSecs && currentSecs < endSecs) { matchedIndex = i; break; }
+                    } else {
+                        if (currentSecs >= startSecs || currentSecs < endSecs) { matchedIndex = i; break; }
+                    }
                 }
+            }
 
-                if (isPlaying) {
-                    row.style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
-                    row.cells[0].style.boxShadow = 'inset 4px 0 0 var(--accent-red)';
+            // 3. Fallback: continuous loop match (same as channel.html)
+            if (matchedIndex === -1) {
+                let totalDuration = 0;
+                const durations = rows.map(row => {
+                    const d = (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0;
+                    totalDuration += d;
+                    return d;
+                });
+
+                if (totalDuration > 0) {
+                    const playTime = currentSecs % totalDuration;
+                    let runningSum = 0;
+                    for (let i = 0; i < rows.length; i++) {
+                        const vidDur = durations[i];
+                        if (playTime >= runningSum && playTime < runningSum + vidDur) {
+                            matchedIndex = i;
+                            break;
+                        }
+                        runningSum += vidDur;
+                    }
+                }
+            }
+
+            rows.forEach((row, idx) => {
+                const oldTag = row.querySelector('.now-playing-tag');
+                if (oldTag) oldTag.remove();
+
+                if (idx === matchedIndex) {
+                    row.style.backgroundColor = 'rgba(40, 167, 69, 0.18)';
+                    row.cells[0].style.boxShadow = 'inset 4px 0 0 #28a745';
+                    if (row.cells[2]) {
+                        const tag = document.createElement('div');
+                        tag.className = 'now-playing-tag';
+                        tag.textContent = 'NOW PLAYING';
+                        row.cells[2].appendChild(tag);
+                    }
                 } else {
                     row.style.backgroundColor = 'transparent';
                     row.cells[0].style.boxShadow = 'none';
                 }
             });
         };
-        setInterval(highlightCurrentVideo, 10000);
+        setInterval(highlightCurrentVideo, 5000);
 
         async function loadData() {
             if (!activeOperator) return;
@@ -1263,7 +1318,8 @@ NEWS</textarea>
                     const safeUrl = btoa(encodeURIComponent(item.url || ''));
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
-                    html += `<tr><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    const attrUrl = (item.url || '').replace(/"/g, '&quot;');
+                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
