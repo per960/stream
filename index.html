@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 
     <style>
         :root { --bg-black: #121212; --bg-dark-gray: #1a1a1a; --bg-card: #222222; --accent-red: #ff0000; --text-main: #ffffff; --text-muted: #a1a1a6; --border-color: #333333; }
@@ -66,7 +67,8 @@
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
         .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; text-decoration: none; word-break: break-word;}
         .name-text:hover { text-decoration: underline; }
-        .btn-sm { padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
+        .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
+        .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
         .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
         
         .status-badge { text-align: center; font-weight: 600; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
@@ -462,6 +464,19 @@ NEWS</textarea>
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
         }
 
+        function extractTwitchVodId(raw) {
+            if (!raw || !raw.toLowerCase().includes('twitch.tv')) return null;
+            try {
+                const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
+                if (parsed.searchParams.has('video')) {
+                    return parsed.searchParams.get('video').replace(/^v/i, '');
+                }
+                const vodMatch = parsed.pathname.match(/\/videos\/(\d+)/);
+                if (vodMatch && vodMatch[1]) return vodMatch[1];
+            } catch (e) {}
+            return null;
+        }
+
         function buildTwitchEmbedUrl(input, allowPlainChannel = false) {
             const raw = (input || '').trim();
             if (!raw) return null;
@@ -552,6 +567,33 @@ NEWS</textarea>
             if (!container) return;
             if (container.requestFullscreen) container.requestFullscreen();
             else if (container.webkitRequestFullscreen) container.webkitRequestFullscreen();
+        };
+
+        window.playInstantVideo = async function(safeUrl, safeName) {
+            if (!activeOperator) return;
+            const url = decodeURIComponent(atob(safeUrl));
+            const name = decodeURIComponent(atob(safeName)) || 'Video';
+
+            const { error } = await db
+                .from('operators')
+                .update({
+                    instant_play_url: url,
+                    instant_play_at: Date.now(),
+                    is_live: false
+                })
+                .eq('code', activeOperator);
+
+            if (error) {
+                alert("Error playing instantly: " + error.message);
+            } else {
+                const chk = document.getElementById('chk-live-stream');
+                if (chk) chk.checked = false;
+                statusBadge.style.display = 'block';
+                statusBadge.style.backgroundColor = '#28a745';
+                statusBadge.style.color = '#fff';
+                statusBadge.innerText = `Now playing "${name}" on channel!`;
+                setTimeout(() => { statusBadge.style.display = 'none'; }, 3000);
+            }
         };
 
         window.openEdit = function(id) {
@@ -728,11 +770,15 @@ NEWS</textarea>
         inputUrl.addEventListener('input', () => {
             const url = inputUrl.value.trim();
             if (!url) return;
+
+            const twitchVodId = extractTwitchVodId(url);
+            if (twitchVodId) {
+                fetchTwitchDuration(twitchVodId);
+                return;
+            }
             
             if (url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv')) {
-                if (inputDuration.value === "Fetching..." || !inputDuration.value) {
-                    inputDuration.value = "00:00:00";
-                }
+                inputDuration.value = "00:00:00"; 
                 inputDuration.dispatchEvent(new Event('input'));
                 return;
             }
@@ -744,6 +790,75 @@ NEWS</textarea>
                 fetchHTML5VideoDuration(url);
             }
         });
+
+        function fetchTwitchDuration(videoId) {
+            if (typeof Twitch === 'undefined' || !Twitch.Player) {
+                inputDuration.value = "00:00:00";
+                inputDuration.dispatchEvent(new Event('input'));
+                return;
+            }
+
+            inputDuration.value = "Fetching...";
+            const oldEl = document.getElementById('temp-twitch-player');
+            if (oldEl) oldEl.remove();
+
+            const container = document.createElement('div');
+            container.id = 'temp-twitch-player';
+            container.style.position = 'fixed';
+            container.style.left = '-9999px';
+            container.style.width = '320px';
+            container.style.height = '180px';
+            document.body.appendChild(container);
+
+            let pollInterval = null;
+            let fallbackTimer = null;
+
+            const cleanup = () => {
+                clearInterval(pollInterval);
+                clearTimeout(fallbackTimer);
+                container.remove();
+            };
+
+            try {
+                const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
+                const player = new Twitch.Player('temp-twitch-player', {
+                    video: videoId,
+                    parent: [parentHost],
+                    autoplay: true,
+                    muted: true,
+                    width: 320,
+                    height: 180
+                });
+
+                const checkDur = () => {
+                    if (inputDuration.value !== "Fetching...") { cleanup(); return; }
+                    try {
+                        const d = player.getDuration();
+                        if (!isNaN(d) && d > 0) {
+                            inputDuration.value = secToTime(d);
+                            inputDuration.dispatchEvent(new Event('input'));
+                            cleanup();
+                        }
+                    } catch (e) {}
+                };
+
+                player.addEventListener(Twitch.Player.READY, checkDur);
+                player.addEventListener(Twitch.Player.PLAYING, checkDur);
+                pollInterval = setInterval(checkDur, 500);
+
+                fallbackTimer = setTimeout(() => {
+                    if (inputDuration.value === "Fetching...") {
+                        inputDuration.value = "00:00:00";
+                        inputDuration.dispatchEvent(new Event('input'));
+                    }
+                    cleanup();
+                }, 8000);
+            } catch (e) {
+                inputDuration.value = "00:00:00";
+                inputDuration.dispatchEvent(new Event('input'));
+                cleanup();
+            }
+        }
 
         function fetchHTML5VideoDuration(url) {
             inputDuration.value = "Fetching...";
@@ -1148,7 +1263,7 @@ NEWS</textarea>
                     const safeUrl = btoa(encodeURIComponent(item.url || ''));
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
-                    html += `<tr><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    html += `<tr><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
