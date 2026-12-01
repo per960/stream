@@ -8,7 +8,6 @@
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 
     <style>
         :root {
@@ -41,8 +40,8 @@
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
         }
 
-        #live-player {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; object-fit: fill; background: #000; display: none; pointer-events: auto;
+        #iframe1 {
+            pointer-events: auto;
         }
 
         #overlay-scaler {
@@ -169,7 +168,7 @@
     <main>
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-            <video id="live-player" autoplay playsinline></video>
+            <iframe id="iframe1" src="" style="display:none;" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
             
             <div id="overlay-scaler">
 
@@ -241,8 +240,7 @@
 
         let isOperatorAllowed = true;
         let isLiveMode = false;
-        let activeLiveUrl = '';
-        let hlsInstance = null;
+        let activeTwitchChannel = '';
         const playerWrapper = document.querySelector('.player-wrapper');
 
         let data = { urlPlaylist: [], aptsText: [], sliderText: [], sliderPlaylist: [], settings: null };
@@ -250,53 +248,23 @@
         let breakTimeout1, breakTimeout2; 
         let aptsCurrentIndex = 0; let aptsTickerTimeout = null;
 
-        function playLiveUnmuted(videoEl) {
-            if (!videoEl) return;
-            videoEl.muted = false;
-            videoEl.volume = 1.0;
-            const playPromise = videoEl.play();
-            if (playPromise !== undefined) {
-                playPromise.catch(() => {
-                    videoEl.muted = true;
-                    videoEl.play().catch(() => {});
-                });
-            }
+        function secToTwitchTime(s) {
+            const total = Math.max(0, Math.floor(s));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const sec = total % 60;
+            return `${h}h${m}m${sec}s`;
         }
 
-        function stopHtml5LivePlayer() {
-            const livePlayer = document.getElementById('live-player');
-            if (hlsInstance) {
-                try { hlsInstance.destroy(); } catch(e) {}
-                hlsInstance = null;
-            }
-            if (livePlayer) {
-                try {
-                    livePlayer.pause();
-                    livePlayer.removeAttribute('src');
-                    livePlayer.load();
-                } catch(e) {}
-                livePlayer.style.display = 'none';
-            }
-        }
-
-        document.addEventListener('click', () => {
-            const livePlayer = document.getElementById('live-player');
-            if (isLiveMode && livePlayer && livePlayer.muted) {
-                livePlayer.muted = false;
-                livePlayer.volume = 1.0;
-                livePlayer.play().catch(() => {});
-            }
-        });
-
-        function applyLiveState(isLive, streamUrl) {
+        function applyLiveState(isLive, twitchUsername) {
             const videoPlayer = document.getElementById('video-player');
-            const livePlayer = document.getElementById('live-player');
-            const url = (streamUrl || '').trim();
+            const livePlayer = document.getElementById('iframe1');
+            const channel = (twitchUsername || '').trim();
 
-            if (isLive && url) {
-                if (!isLiveMode || activeLiveUrl !== url) {
+            if (isLive && channel) {
+                if (!isLiveMode || activeTwitchChannel !== channel) {
                     isLiveMode = true;
-                    activeLiveUrl = url;
+                    activeTwitchChannel = channel;
 
                     if (videoPlayer) {
                         videoPlayer.src = '';
@@ -305,33 +273,19 @@
                     currentVideoIndex = -1;
 
                     if (livePlayer) {
-                        if (hlsInstance) {
-                            try { hlsInstance.destroy(); } catch(e) {}
-                            hlsInstance = null;
-                        }
+                        const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
+                        livePlayer.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${parentHost}&muted=false&autoplay=true`;
                         livePlayer.style.display = 'block';
-
-                        const isHls = url.toLowerCase().includes('.m3u8');
-                        if (isHls && typeof Hls !== 'undefined' && Hls.isSupported()) {
-                            hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true });
-                            hlsInstance.loadSource(url);
-                            hlsInstance.attachMedia(livePlayer);
-                            hlsInstance.on(Hls.Events.MANIFEST_PARSED, function() {
-                                playLiveUnmuted(livePlayer);
-                            });
-                        } else {
-                            livePlayer.src = url;
-                            playLiveUnmuted(livePlayer);
-                        }
                     }
                 }
             } else {
                 const wasLive = isLiveMode;
                 isLiveMode = false;
-                activeLiveUrl = '';
+                activeTwitchChannel = '';
 
-                if (wasLive || (livePlayer && livePlayer.style.display !== 'none')) {
-                    stopHtml5LivePlayer();
+                if (livePlayer && (wasLive || livePlayer.style.display !== 'none')) {
+                    livePlayer.src = '';
+                    livePlayer.style.display = 'none';
                 }
                 if (videoPlayer) {
                     videoPlayer.style.display = 'block';
@@ -346,7 +300,7 @@
         function stopPlayingAndHide() {
             isOperatorAllowed = false;
             isLiveMode = false;
-            activeLiveUrl = '';
+            activeTwitchChannel = '';
             clearTimeout(syncInterval);
             clearTimeout(breakTimeout1);
             clearTimeout(breakTimeout2);
@@ -356,7 +310,11 @@
             const player = document.getElementById('video-player');
             if (player) player.src = '';
 
-            stopHtml5LivePlayer();
+            const livePlayer = document.getElementById('iframe1');
+            if (livePlayer) {
+                livePlayer.src = '';
+                livePlayer.style.display = 'none';
+            }
 
             document.querySelectorAll('video').forEach(v => {
                 try { v.pause(); } catch(e) {}
@@ -373,7 +331,7 @@
 
             if (wasBlocked) {
                 document.querySelectorAll('video').forEach(v => {
-                    if (v.id !== 'live-player' && v.style.display !== 'none' && v.src) {
+                    if (v.style.display !== 'none' && v.src) {
                         v.play().catch(() => {});
                     }
                 });
@@ -844,16 +802,27 @@
                 const videoUrl = data.urlPlaylist[matchedIndex].url; 
                 let fullUrl = videoUrl;
                 
-                let videoId = null; let playlistId = null;
+                let videoId = null; let playlistId = null; let twitchVideoId = null;
                 try {
                     let ytMatch = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/))([^&#?]+)/);
                     if (ytMatch && ytMatch[1]) videoId = ytMatch[1];
                     let parsed = new URL(videoUrl);
                     if (parsed.searchParams.has('v')) videoId = parsed.searchParams.get('v');
                     if (parsed.searchParams.has('list')) playlistId = parsed.searchParams.get('list');
+                    if (parsed.hostname.includes('twitch.tv')) {
+                        if (parsed.searchParams.has('video')) {
+                            twitchVideoId = parsed.searchParams.get('video');
+                        } else {
+                            const vidMatch = parsed.pathname.match(/\/videos\/(\d+)/);
+                            if (vidMatch && vidMatch[1]) twitchVideoId = 'v' + vidMatch[1];
+                        }
+                    }
                 } catch(e){}
 
-                if (playlistId && !videoId) {
+                if (twitchVideoId) {
+                    const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
+                    fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&parent=${parentHost}&autoplay=true&muted=false&time=${secToTwitchTime(offsetSeconds)}`;
+                } else if (playlistId && !videoId) {
                     fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
                 } else if (videoId) {
                     fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
