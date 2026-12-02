@@ -162,6 +162,8 @@
             </div>
 
             <div id="form-live" class="form-group">
+                <label>Twitch Username</label>
+                <input type="text" id="input-live-twitch" placeholder="Enter Twitch username...">
                 <button type="button" class="action-btn" style="margin-bottom: 12px;" onclick="loadLivePreview()"><i class="fa-solid fa-eye"></i> Preview</button>
                 <div id="live-preview-container">
                     <iframe id="live-preview-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
@@ -483,10 +485,17 @@ NEWS</textarea>
                 if (parsed.searchParams.has('video')) {
                     return parsed.searchParams.get('video').replace(/^v/i, '');
                 }
-                const vodMatch = parsed.pathname.match(/\/videos\/(\d+)/);
+                const vodMatch = parsed.pathname.match(/\/(?:videos|v)\/(\d+)/i);
                 if (vodMatch && vodMatch[1]) return vodMatch[1];
             } catch (e) {}
             return null;
+        }
+
+        function buildTwitchPlayableUrl(raw) {
+            const vodId = extractTwitchVodId(raw);
+            if (!vodId) return null;
+            const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
+            return `https://player.twitch.tv/?video=v${encodeURIComponent(vodId)}&parent=${parentHost}`;
         }
 
         function buildTwitchEmbedUrl(input, allowPlainChannel = false) {
@@ -494,23 +503,20 @@ NEWS</textarea>
             if (!raw) return null;
             const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
 
+            const vodId = extractTwitchVodId(raw);
+            if (vodId) {
+                return `https://player.twitch.tv/?video=v${encodeURIComponent(vodId)}&parent=${parentHost}&autoplay=true&muted=false`;
+            }
+
             if (raw.toLowerCase().includes('twitch.tv')) {
                 try {
                     const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                    if (parsed.searchParams.has('video')) {
-                        const vid = parsed.searchParams.get('video');
-                        return `https://player.twitch.tv/?video=${encodeURIComponent(vid)}&parent=${parentHost}&autoplay=true&muted=false`;
-                    }
                     if (parsed.searchParams.has('channel')) {
                         const ch = parsed.searchParams.get('channel');
                         return `https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${parentHost}&autoplay=true&muted=false`;
                     }
-                    const vodMatch = parsed.pathname.match(/\/videos\/(\d+)/);
-                    if (vodMatch && vodMatch[1]) {
-                        return `https://player.twitch.tv/?video=v${vodMatch[1]}&parent=${parentHost}&autoplay=true&muted=false`;
-                    }
                     const pathParts = parsed.pathname.split('/').filter(Boolean);
-                    if (pathParts.length > 0 && pathParts[0].toLowerCase() !== 'videos') {
+                    if (pathParts.length > 0 && pathParts[0].toLowerCase() !== 'videos' && pathParts[0].toLowerCase() !== 'v') {
                         return `https://player.twitch.tv/?channel=${encodeURIComponent(pathParts[0])}&parent=${parentHost}&autoplay=true&muted=false`;
                     }
                 } catch (e) {}
@@ -539,18 +545,35 @@ NEWS</textarea>
             if (!activeOperator) return;
             const { data } = await db
                 .from('operators')
-                .select('is_live')
+                .select('is_live, twitch_username')
                 .eq('code', activeOperator)
                 .maybeSingle();
             updateLiveStatusUI(Boolean(data && data.is_live));
+            const liveInput = document.getElementById('input-live-twitch');
+            if (liveInput && data && data.twitch_username) {
+                liveInput.value = data.twitch_username;
+            }
         }
 
         window.setLiveStream = async function(isLive) {
             if (!activeOperator) return;
+            const liveInput = document.getElementById('input-live-twitch');
+            const rawChannel = liveInput ? liveInput.value.trim() : '';
+
+            if (isLive && !rawChannel) {
+                alert("Please enter a Twitch username first.");
+                return;
+            }
+
+            const updatePayload = isLive
+                ? { is_live: true, twitch_username: rawChannel }
+                : { is_live: false };
+
             const { error } = await db
                 .from('operators')
-                .update({ is_live: isLive })
+                .update(updatePayload)
                 .eq('code', activeOperator);
+
             if (error) {
                 alert("Error updating live streaming status: " + error.message);
             } else {
@@ -562,22 +585,28 @@ NEWS</textarea>
 
         window.loadLivePreview = async function() {
             const liveIframe = document.getElementById('live-preview-iframe');
+            const liveInput = document.getElementById('input-live-twitch');
             if (!liveIframe || !activeOperator) return;
 
-            const { data: opData, error } = await db
-                .from('operators')
-                .select('twitch_username')
-                .eq('code', activeOperator)
-                .maybeSingle();
+            let rawChannel = liveInput ? liveInput.value.trim() : '';
 
-            if (error) {
-                alert("Error loading Twitch channel: " + error.message);
-                return;
+            if (!rawChannel) {
+                const { data: opData, error } = await db
+                    .from('operators')
+                    .select('twitch_username')
+                    .eq('code', activeOperator)
+                    .maybeSingle();
+
+                if (error) {
+                    alert("Error loading Twitch channel: " + error.message);
+                    return;
+                }
+                rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
+                if (liveInput && rawChannel) liveInput.value = rawChannel;
             }
 
-            const rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
             if (!rawChannel) {
-                alert("No Twitch username set for this operator. Contact Admin.");
+                alert("Please enter a Twitch username.");
                 return;
             }
 
@@ -1457,7 +1486,8 @@ NEWS</textarea>
 
             let payload = { operator_code: activeOperator };
             if (currentTable === 'url_playlist') { 
-                payload.url = inputUrl.value; 
+                const rawUrl = inputUrl.value.trim();
+                payload.url = buildTwitchPlayableUrl(rawUrl) || rawUrl; 
                 payload.start = inputStart.value; 
                 payload.duration = inputDuration.value; 
                 payload.end = inputEnd.value; 
