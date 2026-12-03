@@ -254,6 +254,21 @@
             return `${h}h${m}m${sec}s`;
         }
 
+        function getTwitchParentsQuery() {
+            const parents = new Set();
+            if (window.location.hostname) parents.add(window.location.hostname);
+            const paramParent = urlParams.get('parent');
+            if (paramParent) parents.add(paramParent);
+            try {
+                if (document.referrer) {
+                    const refHost = new URL(document.referrer).hostname;
+                    if (refHost) parents.add(refHost);
+                }
+            } catch (e) {}
+            if (parents.size === 0) parents.add('stream-ten-eosin.vercel.app');
+            return Array.from(parents).map(p => `parent=${encodeURIComponent(p)}`).join('&');
+        }
+
         function buildEmbedUrl(videoUrl, offsetSeconds = 0) {
             let fullUrl = videoUrl;
             let videoId = null; let playlistId = null; let twitchVideoId = null;
@@ -274,8 +289,7 @@
             } catch(e){}
 
             if (twitchVideoId) {
-                const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&parent=${parentHost}&autoplay=true&muted=false&time=${secToTwitchTime(offsetSeconds)}`;
+                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=true&muted=false&time=${secToTwitchTime(offsetSeconds)}`;
             } else if (playlistId && !videoId) {
                 fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
             } else if (videoId) {
@@ -332,8 +346,7 @@
                     currentVideoIndex = -1;
 
                     if (livePlayer) {
-                        const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-                        livePlayer.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&parent=${parentHost}&muted=false&autoplay=true`;
+                        livePlayer.src = `https://player.twitch.tv/?channel=${encodeURIComponent(channel)}&${getTwitchParentsQuery()}&muted=false&autoplay=true`;
                         livePlayer.style.display = 'block';
                     }
                 }
