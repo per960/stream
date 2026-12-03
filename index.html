@@ -164,7 +164,10 @@
             <div id="form-live" class="form-group">
                 <label>Twitch Username</label>
                 <input type="text" id="input-live-twitch" placeholder="Enter Twitch username...">
-                <button type="button" class="action-btn" style="margin-bottom: 12px;" onclick="loadLivePreview()"><i class="fa-solid fa-eye"></i> Preview</button>
+                <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                    <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                    <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview()"><i class="fa-solid fa-tv"></i> Channel Preview</button>
+                </div>
                 <div id="live-preview-container">
                     <iframe id="live-preview-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                 </div>
@@ -614,6 +617,12 @@ NEWS</textarea>
             if (embedUrl) {
                 liveIframe.src = embedUrl;
             }
+        };
+
+        window.loadChannelPreview = function() {
+            const liveIframe = document.getElementById('live-preview-iframe');
+            if (!liveIframe || !activeOperator) return;
+            liveIframe.src = `https://per960.github.io/stream/channel.html?code=${encodeURIComponent(activeOperator)}`;
         };
 
         window.playInstantVideo = async function(safeUrl, safeName) {
