@@ -622,7 +622,12 @@ NEWS</textarea>
         window.loadChannelPreview = function() {
             const liveIframe = document.getElementById('live-preview-iframe');
             if (!liveIframe || !activeOperator) return;
-            liveIframe.src = `https://per960.github.io/stream/channel.html?code=${encodeURIComponent(activeOperator)}`;
+            const channelUrl = new URL('channel.html', window.location.href);
+            channelUrl.searchParams.set('code', activeOperator);
+            if (window.location.hostname) {
+                channelUrl.searchParams.set('parent', window.location.hostname);
+            }
+            liveIframe.src = channelUrl.toString();
         };
 
         window.playInstantVideo = async function(safeUrl, safeName) {
