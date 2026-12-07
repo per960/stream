@@ -1,16 +1,38 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    
-<link rel="stylesheet" href="./style.css">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Live Stream</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+    iframe {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 100vw;
+      height: 100dvh;
+      border: none;
+      transform: translate(-50%, -50%) scale(1.35);
+    }
+  </style>
 </head>
 <body>
-
-<iframe id="video-player" src="https://player.kick.com/hmohanlive?autoplay=true&muted=false" allow="autoplay" frameborder="0" allowfullscreen></iframe>
-
+  <iframe
+    src="https://player.kick.com/hmohanlive?autoplay=true&muted=false"
+    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+    allowfullscreen
+    scrolling="no">
+  </iframe>
 </body>
 </html>
