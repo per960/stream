@@ -81,12 +81,28 @@
         .status-badge { text-align: center; font-weight: 600; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
         .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
         .checkbox-group input { width: 16px; height: 16px; accent-color: var(--accent-red); cursor: pointer; }
-        .toggle-badge { background: #222; border: 1px solid #444; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+        .toggle-badge { background: #1a1a1c; border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
         .toggle-badge span { font-size: 13px; font-weight: 700; color: #fff; }
+        .toggle-badge input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-red); cursor: pointer; }
+
+        .focus-switch-box { background: #151517; border: 1px solid #3a3a3c; border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .focus-label { font-size: 13px; font-weight: 800; color: #888; transition: 0.2s; flex: 1; }
+        .focus-label.right { text-align: right; }
+        .focus-label.active { color: #28a745; }
+        .switch-pill { position: relative; display: inline-block; width: 54px; height: 28px; flex-shrink: 0; }
+        .switch-pill input { opacity: 0; width: 0; height: 0; }
+        .switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #0a84ff; transition: .3s; border-radius: 28px; }
+        .switch-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+        .switch-pill input:checked + .switch-slider { background-color: #28a745; }
+        .switch-pill input:checked + .switch-slider:before { transform: translateX(26px); }
+
+        .s2-section-box { background: #151517; border: 1px solid #333; border-radius: 10px; padding: 12px; margin-top: 12px; }
+        .s2-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.5px; }
+        .clip-url-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ddd; font-size: 12px; }
         
         #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 2px solid var(--border-color); background: #000; }
-        #live-preview-container { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
-        #live-preview-iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
+        .live-preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
+        .live-preview-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
         .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 8px; margin-top: 10px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
         .live-status-pill.on { background: rgba(40, 167, 69, 0.2); border-color: #28a745; color: #28a745; }
         h3 { font-size: 15px; margin-top: 0px; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 12px; color: #fff;}
@@ -178,29 +194,80 @@
                     <button type="button" class="sub-tab-btn" onclick="switchLiveSubTab('style6', this)">Style 6</button>
                 </div>
 
+                <!-- STYLE 1 -->
                 <div id="live-sub-style1" class="live-sub-group active">
                     <label>Kick Username</label>
                     <input type="text" id="input-live-kick" placeholder="Enter Kick username...">
                     <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                        <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-video"></i> Camera Preview</button>
-                        <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview()"><i class="fa-solid fa-tv"></i> Channel Preview</button>
+                        <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview('style1')"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style1')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
                     </div>
-                    <div id="live-preview-container">
+                    <div id="live-preview-container" class="live-preview-box">
                         <iframe id="live-preview-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     </div>
                     <div style="display: flex; gap: 10px; margin-top: 12px;">
-                        <button type="button" id="btn-start-live" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true)"><i class="fa-solid fa-play"></i> Start Live</button>
-                        <button type="button" id="btn-stop-live" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false)"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                        <button type="button" id="btn-start-live" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style1')"><i class="fa-solid fa-play"></i> Start Live</button>
+                        <button type="button" id="btn-stop-live" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style1')"><i class="fa-solid fa-stop"></i> Stop Live</button>
                     </div>
                     <div id="live-status-pill" class="live-status-pill">Live Status: OFF</div>
                 </div>
 
+                <!-- STYLE 2 -->
                 <div id="live-sub-style2" class="live-sub-group">
-                    <div style="text-align:center; padding: 30px 15px; color: #aaa; background: #1a1a1c; border-radius: 8px; border: 1px dashed #444; font-size: 13px;">
-                        Style 2
+                    <label>Kick Username (Host)</label>
+                    <input type="text" id="input-live-kick-s2" placeholder="Enter Kick username...">
+                    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                        <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview('style2')"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style2')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
+                    </div>
+                    <div id="live-preview-container-s2" class="live-preview-box">
+                        <iframe id="live-preview-iframe-s2" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 12px;">
+                        <button type="button" id="btn-start-live-s2" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style2')"><i class="fa-solid fa-play"></i> Start Live</button>
+                        <button type="button" id="btn-stop-live-s2" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style2')"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                    </div>
+                    <div id="live-status-pill-s2" class="live-status-pill">Live Status: OFF</div>
+
+                    <!-- Focus Toggle Switch -->
+                    <div class="focus-switch-box">
+                        <span id="lbl-focus-host" class="focus-label active"><i class="fa-solid fa-user-tie"></i> Host Focus</span>
+                        <label class="switch-pill" style="margin:0;">
+                            <input type="checkbox" id="chk-s2-focus" onchange="toggleStyle2Focus(this.checked)">
+                            <span class="switch-slider"></span>
+                        </label>
+                        <span id="lbl-focus-video" class="focus-label right"><i class="fa-solid fa-film"></i> Video Focus</span>
+                    </div>
+
+                    <!-- Display Checkboxes & Frame Overlay -->
+                    <div class="s2-section-box">
+                        <div class="s2-section-title"><i class="fa-solid fa-layer-group"></i> Channel Display Controls</div>
+                        <div class="toggle-badge">
+                            <span>Show Video Player (iframe)</span>
+                            <input type="checkbox" id="chk-s2-show-video" checked onchange="updateStyle2Setting('style2_show_video', this.checked)">
+                        </div>
+                        <div class="toggle-badge">
+                            <span>Show Frame Overlay</span>
+                            <input type="checkbox" id="chk-s2-show-frame" checked onchange="updateStyle2Setting('style2_show_frame', this.checked)">
+                        </div>
+                        <label style="margin-top: 8px;">Frame Overlay URL (PNG / Image)</label>
+                        <textarea id="input-s2-frame-url" placeholder="Paste Frame Overlay image URL..." rows="2"></textarea>
+                        <button type="button" class="action-btn" style="padding: 11px; font-size: 13px; background: #0a84ff;" onclick="saveStyle2FrameUrl(this)"><i class="fa-solid fa-save"></i> Save Frame Overlay</button>
+                    </div>
+
+                    <!-- News Clips Add & List -->
+                    <div class="s2-section-box">
+                        <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List</div>
+                        <label>Clip Video URL (YouTube, Twitch, Kick, or MP4)</label>
+                        <textarea id="input-s2-clip-url" placeholder="Paste news clip link here..." rows="2"></textarea>
+                        <button type="button" class="action-btn" style="padding: 11px; font-size: 13px;" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
+                        <div id="s2-clips-list" style="margin-top: 12px;">
+                            <p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>
+                        </div>
                     </div>
                 </div>
 
+                <!-- STYLE 3 - 6 -->
                 <div id="live-sub-style3" class="live-sub-group">
                     <div style="text-align:center; padding: 30px 15px; color: #aaa; background: #1a1a1c; border-radius: 8px; border: 1px dashed #444; font-size: 13px;">
                         Style 3
@@ -503,6 +570,7 @@ NEWS</textarea>
         let currentTable = 'url_playlist'; 
         let editId = null;
         let activeInstantUrl = null;
+        let activeStyle2ClipUrl = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
         if (!localDeviceId) {
@@ -620,37 +688,89 @@ NEWS</textarea>
             document.querySelectorAll('#form-live .live-sub-group').forEach(g => g.classList.remove('active'));
             const target = document.getElementById('live-sub-' + styleId);
             if (target) target.classList.add('active');
+
+            // Stop inactive preview iframe to avoid duplicate audio
+            const f1 = document.getElementById('live-preview-iframe');
+            const f2 = document.getElementById('live-preview-iframe-s2');
+            if (styleId !== 'style1' && f1) f1.src = '';
+            if (styleId !== 'style2' && f2) f2.src = '';
+
+            if (styleId === 'style2') {
+                loadLiveStatus();
+                loadStyle2Clips();
+                setTimeout(() => {
+                    document.querySelectorAll('#live-sub-style2 textarea').forEach(el => autoResizeTextarea(el));
+                }, 30);
+            }
         };
 
-        function updateLiveStatusUI(isLive) {
-            const pill = document.getElementById('live-status-pill');
-            if (!pill) return;
-            if (isLive) {
-                pill.classList.add('on');
-                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:9px; margin-right:6px;"></i> Live Status: ON AIR';
-            } else {
-                pill.classList.remove('on');
-                pill.textContent = 'Live Status: OFF';
-            }
+        function updateLiveStatusUI(isLive, liveStyle = 'style1') {
+            const pill1 = document.getElementById('live-status-pill');
+            const pill2 = document.getElementById('live-status-pill-s2');
+            const styleLabel = liveStyle === 'style2' ? 'Style 2' : 'Style 1';
+
+            [pill1, pill2].forEach(pill => {
+                if (!pill) return;
+                if (isLive) {
+                    pill.classList.add('on');
+                    pill.innerHTML = `<i class="fa-solid fa-circle" style="font-size:9px; margin-right:6px;"></i> Live Status: ON AIR (${styleLabel})`;
+                } else {
+                    pill.classList.remove('on');
+                    pill.textContent = 'Live Status: OFF';
+                }
+            });
+        }
+
+        function updateFocusLabels(isVideoFocus) {
+            const lblHost = document.getElementById('lbl-focus-host');
+            const lblVideo = document.getElementById('lbl-focus-video');
+            if (lblHost) lblHost.classList.toggle('active', !isVideoFocus);
+            if (lblVideo) lblVideo.classList.toggle('active', isVideoFocus);
         }
 
         async function loadLiveStatus() {
             if (!activeOperator) return;
             const { data } = await db
                 .from('operators')
-                .select('is_live, twitch_username')
+                .select('is_live, twitch_username, live_style, style2_clip_url, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
                 .eq('code', activeOperator)
                 .maybeSingle();
-            updateLiveStatusUI(Boolean(data && data.is_live));
-            const liveInput = document.getElementById('input-live-kick');
-            if (liveInput && data && data.twitch_username) {
-                liveInput.value = data.twitch_username;
+
+            if (!data) return;
+
+            updateLiveStatusUI(Boolean(data.is_live), data.live_style || 'style1');
+
+            const liveInput1 = document.getElementById('input-live-kick');
+            const liveInput2 = document.getElementById('input-live-kick-s2');
+            if (data.twitch_username) {
+                if (liveInput1) liveInput1.value = data.twitch_username;
+                if (liveInput2) liveInput2.value = data.twitch_username;
             }
+
+            activeStyle2ClipUrl = data.style2_clip_url || null;
+
+            const frameInput = document.getElementById('input-s2-frame-url');
+            if (frameInput && document.activeElement !== frameInput) {
+                frameInput.value = data.style2_frame_url || '';
+                autoResizeTextarea(frameInput);
+            }
+
+            const chkVideo = document.getElementById('chk-s2-show-video');
+            if (chkVideo) chkVideo.checked = data.style2_show_video !== false;
+
+            const chkFrame = document.getElementById('chk-s2-show-frame');
+            if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
+
+            const isVideoFocus = (data.style2_focus || 'video') === 'video';
+            const chkFocus = document.getElementById('chk-s2-focus');
+            if (chkFocus) chkFocus.checked = isVideoFocus;
+            updateFocusLabels(isVideoFocus);
         }
 
-        window.setLiveStream = async function(isLive) {
+        window.setLiveStream = async function(isLive, styleMode = 'style1') {
             if (!activeOperator) return;
-            const liveInput = document.getElementById('input-live-kick');
+            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
+            const liveInput = document.getElementById(inputId);
             const rawChannel = liveInput ? extractKickUsername(liveInput.value) : '';
 
             if (isLive && !rawChannel) {
@@ -658,9 +778,21 @@ NEWS</textarea>
                 return;
             }
 
-            const updatePayload = isLive
-                ? { is_live: true, twitch_username: rawChannel }
-                : { is_live: false };
+            let updatePayload = { is_live: isLive };
+            if (isLive) {
+                updatePayload.twitch_username = rawChannel;
+                updatePayload.live_style = styleMode;
+                if (styleMode === 'style2') {
+                    const frameUrl = (document.getElementById('input-s2-frame-url')?.value || '').trim();
+                    const showVideo = document.getElementById('chk-s2-show-video')?.checked !== false;
+                    const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
+                    const focus = document.getElementById('chk-s2-focus')?.checked ? 'video' : 'host';
+                    updatePayload.style2_frame_url = frameUrl;
+                    updatePayload.style2_show_video = showVideo;
+                    updatePayload.style2_show_frame = showFrame;
+                    updatePayload.style2_focus = focus;
+                }
+            }
 
             const { error } = await db
                 .from('operators')
@@ -670,15 +802,21 @@ NEWS</textarea>
             if (error) {
                 alert("Error updating live streaming status: " + error.message);
             } else {
-                if (isLive) activeInstantUrl = null;
-                updateLiveStatusUI(isLive);
+                if (isLive) {
+                    activeInstantUrl = null;
+                    const otherInput = document.getElementById(styleMode === 'style2' ? 'input-live-kick' : 'input-live-kick-s2');
+                    if (otherInput) otherInput.value = rawChannel;
+                }
+                updateLiveStatusUI(isLive, styleMode);
                 highlightCurrentVideo();
             }
         };
 
-        window.loadLivePreview = async function() {
-            const liveIframe = document.getElementById('live-preview-iframe');
-            const liveInput = document.getElementById('input-live-kick');
+        window.loadLivePreview = async function(styleMode = 'style1') {
+            const iframeId = styleMode === 'style2' ? 'live-preview-iframe-s2' : 'live-preview-iframe';
+            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
+            const liveIframe = document.getElementById(iframeId);
+            const liveInput = document.getElementById(inputId);
             if (!liveIframe || !activeOperator) return;
 
             let rawChannel = liveInput ? liveInput.value.trim() : '';
@@ -709,8 +847,9 @@ NEWS</textarea>
             }
         };
 
-        window.loadChannelPreview = function() {
-            const liveIframe = document.getElementById('live-preview-iframe');
+        window.loadChannelPreview = function(styleMode = 'style1') {
+            const iframeId = styleMode === 'style2' ? 'live-preview-iframe-s2' : 'live-preview-iframe';
+            const liveIframe = document.getElementById(iframeId);
             if (!liveIframe || !activeOperator) return;
             const channelUrl = new URL('channel.html', window.location.href);
             channelUrl.searchParams.set('code', activeOperator);
@@ -718,6 +857,173 @@ NEWS</textarea>
                 channelUrl.searchParams.set('parent', window.location.hostname);
             }
             liveIframe.src = channelUrl.toString();
+        };
+
+        window.toggleStyle2Focus = async function(isVideoFocus) {
+            updateFocusLabels(isVideoFocus);
+            if (!activeOperator) return;
+            const focusVal = isVideoFocus ? 'video' : 'host';
+            const { error } = await db
+                .from('operators')
+                .update({ style2_focus: focusVal })
+                .eq('code', activeOperator);
+            if (error) {
+                alert("Error updating focus: " + error.message);
+            }
+        };
+
+        window.updateStyle2Setting = async function(field, value) {
+            if (!activeOperator) return;
+            const payload = {};
+            payload[field] = value;
+            const { error } = await db
+                .from('operators')
+                .update(payload)
+                .eq('code', activeOperator);
+            if (error) {
+                alert("Error updating setting: " + error.message);
+            }
+        };
+
+        window.saveStyle2FrameUrl = async function(btnEl) {
+            if (!activeOperator) return;
+            const frameInput = document.getElementById('input-s2-frame-url');
+            const frameUrl = frameInput ? frameInput.value.trim() : '';
+
+            const { error } = await db
+                .from('operators')
+                .update({ style2_frame_url: frameUrl })
+                .eq('code', activeOperator);
+
+            if (error) {
+                alert("Error saving frame overlay: " + error.message);
+            } else if (btnEl) {
+                const origHtml = btnEl.innerHTML;
+                const origBg = btnEl.style.backgroundColor;
+                btnEl.style.backgroundColor = '#28a745';
+                btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Frame Saved!';
+                setTimeout(() => {
+                    btnEl.style.backgroundColor = origBg;
+                    btnEl.innerHTML = origHtml;
+                }, 1800);
+            }
+        };
+
+        async function loadStyle2Clips() {
+            const listEl = document.getElementById('s2-clips-list');
+            if (!listEl || !activeOperator) return;
+
+            listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size:12px;">Loading clips...</p>';
+            const { data, error } = await db
+                .from('live_style2_clips')
+                .select('*')
+                .eq('operator_code', activeOperator)
+                .order('id', { ascending: true });
+
+            if (error) {
+                listEl.innerHTML = `<p style="text-align:center; color:#ff453a; font-size:12px;">Run SQL setup first: ${error.message}</p>`;
+                return;
+            }
+
+            if (!data || data.length === 0) {
+                listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size:12px;">No clips saved yet.</p>';
+                return;
+            }
+
+            let html = '<table><thead><tr><th style="width:40px;">#</th><th>Video Link</th><th style="width:90px;">Actions</th></tr></thead><tbody>';
+            data.forEach((item, index) => {
+                const safeUrl = btoa(encodeURIComponent(item.url || ''));
+                const isPlaying = activeStyle2ClipUrl && item.url === activeStyle2ClipUrl;
+                const rowStyle = isPlaying ? 'background: rgba(40, 167, 69, 0.18);' : '';
+                const firstCellStyle = isPlaying ? 'box-shadow: inset 4px 0 0 #28a745; font-weight: 800;' : 'font-weight: 700;';
+                const badge = isPlaying ? '<div><span class="now-playing-tag">PLAYING</span></div>' : '';
+                const cleanText = (item.url || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                html += `<tr style="${rowStyle}">
+                    <td style="${firstCellStyle}">${index + 1}</td>
+                    <td><div class="clip-url-cell" title="${cleanText}">${cleanText}</div>${badge}</td>
+                    <td style="white-space:nowrap;">
+                        <button type="button" class="btn-sm play-btn" onclick="playStyle2Clip('${safeUrl}')"><i class="fa-solid fa-play"></i></button>
+                        <button type="button" class="btn-sm delete-btn" onclick="deleteStyle2Clip(${item.id})"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            listEl.innerHTML = html;
+        }
+
+        window.saveStyle2Clip = async function(btnEl) {
+            if (!activeOperator) return;
+            const clipInput = document.getElementById('input-s2-clip-url');
+            const rawUrl = clipInput ? clipInput.value.trim() : '';
+            if (!rawUrl) {
+                alert("Please paste a video URL first.");
+                return;
+            }
+
+            const finalUrl = buildTwitchPlayableUrl(rawUrl) || rawUrl;
+            const { error } = await db
+                .from('live_style2_clips')
+                .insert([{ operator_code: activeOperator, url: finalUrl }]);
+
+            if (error) {
+                alert("Error saving clip: " + error.message);
+            } else {
+                if (clipInput) {
+                    clipInput.value = '';
+                    autoResizeTextarea(clipInput);
+                }
+                if (btnEl) {
+                    const origHtml = btnEl.innerHTML;
+                    btnEl.style.backgroundColor = '#28a745';
+                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Clip Added!';
+                    setTimeout(() => {
+                        btnEl.style.backgroundColor = '';
+                        btnEl.innerHTML = origHtml;
+                    }, 1500);
+                }
+                loadStyle2Clips();
+            }
+        };
+
+        window.playStyle2Clip = async function(safeUrl) {
+            if (!activeOperator) return;
+            const clipUrl = decodeURIComponent(atob(safeUrl));
+
+            const { error } = await db
+                .from('operators')
+                .update({
+                    style2_clip_url: clipUrl,
+                    style2_clip_at: Date.now(),
+                    style2_show_video: true
+                })
+                .eq('code', activeOperator);
+
+            if (error) {
+                alert("Error playing clip: " + error.message);
+            } else {
+                activeStyle2ClipUrl = clipUrl;
+                const chkVideo = document.getElementById('chk-s2-show-video');
+                if (chkVideo) chkVideo.checked = true;
+                loadStyle2Clips();
+                statusBadge.style.display = 'block';
+                statusBadge.style.backgroundColor = '#28a745';
+                statusBadge.style.color = '#fff';
+                statusBadge.innerText = 'Playing news clip on Style 2!';
+                setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
+            }
+        };
+
+        window.deleteStyle2Clip = async function(id) {
+            if (!confirm("Delete this clip?")) return;
+            const { error } = await db
+                .from('live_style2_clips')
+                .delete()
+                .eq('id', id);
+            if (error) {
+                alert("Error deleting clip: " + error.message);
+            } else {
+                loadStyle2Clips();
+            }
         };
 
         window.playInstantVideo = async function(safeUrl, safeName) {
@@ -1291,12 +1597,10 @@ NEWS</textarea>
 
             let matchedIndex = -1;
 
-            // 1. Check Instant Play match first
             if (activeInstantUrl) {
                 matchedIndex = rows.findIndex(r => r.getAttribute('data-url') === activeInstantUrl);
             }
 
-            // 2. Check strict Start/End schedule match (skip unscheduled 00:00:00 rows)
             if (matchedIndex === -1) {
                 for (let i = 0; i < rows.length; i++) {
                     const row = rows[i];
@@ -1317,7 +1621,6 @@ NEWS</textarea>
                 }
             }
 
-            // 3. Fallback: random playback for unscheduled (00:00:00) videos
             if (matchedIndex === -1) {
                 const unscheduled = [];
                 rows.forEach((row, idx) => {
@@ -1663,6 +1966,7 @@ NEWS</textarea>
             const tPlayer = document.getElementById('test-player'); if(tPlayer) tPlayer.src = ''; 
             const vPlayer = document.getElementById('test-video-player'); if(vPlayer) { vPlayer.pause(); vPlayer.src = ''; }
             const liveIframe = document.getElementById('live-preview-iframe'); if(liveIframe) liveIframe.src = '';
+            const liveIframe2 = document.getElementById('live-preview-iframe-s2'); if(liveIframe2) liveIframe2.src = '';
         }
         
         cancelEditBtn.onclick = resetForm;
