@@ -76,6 +76,7 @@
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
         .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; word-break: break-word; display: block; }
         .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
+        .promo-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
         .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
         .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
         .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
@@ -88,7 +89,7 @@
         .toggle-badge input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-red); cursor: pointer; }
 
         .focus-switch-box { background: #151517; border: 1px solid #3a3a3c; border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .focus-label { font-size: 13px; font-weight: 800; color: #888; transition: 0.2s; flex: 1; }
+        .focus-label { font-size: 12px; font-weight: 800; color: #888; transition: 0.2s; flex: 1; }
         .focus-label.right { text-align: right; }
         .focus-label.active { color: #28a745; }
         .switch-pill { position: relative; display: inline-block; width: 54px; height: 28px; flex-shrink: 0; }
@@ -231,14 +232,14 @@
                     </div>
                     <div id="live-status-pill-s2" class="live-status-pill">Live Status: OFF</div>
 
-                    <!-- Focus Toggle Switch -->
+                    <!-- Full Frame Focus Toggle Switch -->
                     <div class="focus-switch-box">
-                        <span id="lbl-focus-host" class="focus-label active"><i class="fa-solid fa-user-tie"></i> Host Focus</span>
+                        <span id="lbl-focus-host" class="focus-label active"><i class="fa-solid fa-user-tie"></i> Host Full</span>
                         <label class="switch-pill" style="margin:0;">
                             <input type="checkbox" id="chk-s2-focus" onchange="toggleStyle2Focus(this.checked)">
                             <span class="switch-slider"></span>
                         </label>
-                        <span id="lbl-focus-video" class="focus-label right"><i class="fa-solid fa-film"></i> Video Focus</span>
+                        <span id="lbl-focus-video" class="focus-label right"><i class="fa-solid fa-film"></i> Clips Full</span>
                     </div>
 
                     <!-- Display Checkboxes & Frame Overlay -->
@@ -246,7 +247,7 @@
                         <div class="s2-section-title"><i class="fa-solid fa-layer-group"></i> Channel Display Controls</div>
                         <div class="toggle-badge">
                             <span>Show Video Player (iframe)</span>
-                            <input type="checkbox" id="chk-s2-show-video" checked onchange="updateStyle2Setting('style2_show_video', this.checked)">
+                            <input type="checkbox" id="chk-s2-show-video" checked onchange="toggleStyle2ShowVideo(this.checked)">
                         </div>
                         <div class="toggle-badge">
                             <span>Show Frame Overlay</span>
@@ -259,7 +260,7 @@
 
                     <!-- News Clips Add & List -->
                     <div class="s2-section-box">
-                        <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List</div>
+                        <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List (#1 = News Promo)</div>
                         <label>Clip Video URL (YouTube, Twitch, Kick, or MP4)</label>
                         <textarea id="input-s2-clip-url" placeholder="Paste news clip link here..." rows="2"></textarea>
                         <button type="button" class="slim-btn" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
@@ -573,6 +574,8 @@ NEWS</textarea>
         let editId = null;
         let activeInstantUrl = null;
         let activeStyle2ClipUrl = null;
+        let activeStyle2ShowVideo = false;
+        let liveRealtimeChannel = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
         if (!localDeviceId) {
@@ -684,6 +687,25 @@ NEWS</textarea>
             return null;
         }
 
+        function setupOperatorRealtime() {
+            if (!activeOperator) return;
+            if (liveRealtimeChannel) {
+                try { db.removeChannel(liveRealtimeChannel); } catch(e) {}
+            }
+            liveRealtimeChannel = db
+                .channel('op-live-' + activeOperator)
+                .on(
+                    'postgres_changes',
+                    { event: 'UPDATE', schema: 'public', table: 'operators', filter: `code=eq.${activeOperator}` },
+                    (payload) => {
+                        if (payload && payload.new) {
+                            applyOperatorRowToUI(payload.new);
+                        }
+                    }
+                )
+                .subscribe();
+        }
+
         window.switchLiveSubTab = function(styleId, btn) {
             document.querySelectorAll('#form-live .sub-tab-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
@@ -722,11 +744,50 @@ NEWS</textarea>
             });
         }
 
-        function updateFocusLabels(isVideoFocus) {
+        function updateFocusLabels(isClipsFullFocus) {
             const lblHost = document.getElementById('lbl-focus-host');
             const lblVideo = document.getElementById('lbl-focus-video');
-            if (lblHost) lblHost.classList.toggle('active', !isVideoFocus);
-            if (lblVideo) lblVideo.classList.toggle('active', isVideoFocus);
+            if (lblHost) lblHost.classList.toggle('active', !isClipsFullFocus);
+            if (lblVideo) lblVideo.classList.toggle('active', isClipsFullFocus);
+        }
+
+        function applyOperatorRowToUI(data) {
+            if (!data) return;
+            updateLiveStatusUI(Boolean(data.is_live), data.live_style || 'style1');
+
+            const liveInput1 = document.getElementById('input-live-kick');
+            const liveInput2 = document.getElementById('input-live-kick-s2');
+            if (data.twitch_username) {
+                if (liveInput1 && document.activeElement !== liveInput1) liveInput1.value = data.twitch_username;
+                if (liveInput2 && document.activeElement !== liveInput2) liveInput2.value = data.twitch_username;
+            }
+
+            const prevClipUrl = activeStyle2ClipUrl;
+            const prevShowVideo = activeStyle2ShowVideo;
+            activeStyle2ClipUrl = data.style2_clip_url || null;
+            activeStyle2ShowVideo = data.style2_show_video !== false;
+
+            const frameInput = document.getElementById('input-s2-frame-url');
+            if (frameInput && document.activeElement !== frameInput) {
+                frameInput.value = data.style2_frame_url || '';
+                autoResizeTextarea(frameInput);
+            }
+
+            const chkVideo = document.getElementById('chk-s2-show-video');
+            if (chkVideo) chkVideo.checked = activeStyle2ShowVideo;
+
+            const chkFrame = document.getElementById('chk-s2-show-frame');
+            if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
+
+            const focusMode = data.style2_focus || 'host_full';
+            const isClipsFull = activeStyle2ShowVideo && (focusMode === 'clip_full' || focusMode === 'video');
+            const chkFocus = document.getElementById('chk-s2-focus');
+            if (chkFocus) chkFocus.checked = isClipsFull;
+            updateFocusLabels(isClipsFull);
+
+            if (prevClipUrl !== activeStyle2ClipUrl || prevShowVideo !== activeStyle2ShowVideo) {
+                loadStyle2Clips();
+            }
         }
 
         async function loadLiveStatus() {
@@ -737,35 +798,7 @@ NEWS</textarea>
                 .eq('code', activeOperator)
                 .maybeSingle();
 
-            if (!data) return;
-
-            updateLiveStatusUI(Boolean(data.is_live), data.live_style || 'style1');
-
-            const liveInput1 = document.getElementById('input-live-kick');
-            const liveInput2 = document.getElementById('input-live-kick-s2');
-            if (data.twitch_username) {
-                if (liveInput1) liveInput1.value = data.twitch_username;
-                if (liveInput2) liveInput2.value = data.twitch_username;
-            }
-
-            activeStyle2ClipUrl = data.style2_clip_url || null;
-
-            const frameInput = document.getElementById('input-s2-frame-url');
-            if (frameInput && document.activeElement !== frameInput) {
-                frameInput.value = data.style2_frame_url || '';
-                autoResizeTextarea(frameInput);
-            }
-
-            const chkVideo = document.getElementById('chk-s2-show-video');
-            if (chkVideo) chkVideo.checked = data.style2_show_video !== false;
-
-            const chkFrame = document.getElementById('chk-s2-show-frame');
-            if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
-
-            const isVideoFocus = (data.style2_focus || 'video') === 'video';
-            const chkFocus = document.getElementById('chk-s2-focus');
-            if (chkFocus) chkFocus.checked = isVideoFocus;
-            updateFocusLabels(isVideoFocus);
+            if (data) applyOperatorRowToUI(data);
         }
 
         window.setLiveStream = async function(isLive, styleMode = 'style1') {
@@ -785,20 +818,39 @@ NEWS</textarea>
                 updatePayload.live_style = styleMode;
                 if (styleMode === 'style2') {
                     const frameUrl = (document.getElementById('input-s2-frame-url')?.value || '').trim();
-                    const showVideo = document.getElementById('chk-s2-show-video')?.checked !== false;
                     const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
-                    const focus = document.getElementById('chk-s2-focus')?.checked ? 'video' : 'host';
+
+                    // Fetch 1st clip (News Promo) from list
+                    const { data: clips } = await db
+                        .from('live_style2_clips')
+                        .select('*')
+                        .eq('operator_code', activeOperator)
+                        .order('id', { ascending: true })
+                        .limit(1);
+
+                    const firstClipUrl = (clips && clips.length > 0 && clips[0].url) ? clips[0].url.trim() : '';
+
                     updatePayload.style2_frame_url = frameUrl;
-                    updatePayload.style2_show_video = showVideo;
                     updatePayload.style2_show_frame = showFrame;
-                    updatePayload.style2_focus = focus;
+
+                    if (firstClipUrl) {
+                        updatePayload.style2_clip_url = firstClipUrl;
+                        updatePayload.style2_clip_at = Date.now();
+                        updatePayload.style2_show_video = true;
+                        updatePayload.style2_focus = 'clip_full';
+                    } else {
+                        updatePayload.style2_show_video = false;
+                        updatePayload.style2_focus = 'host_full';
+                    }
                 }
             }
 
-            const { error } = await db
+            const { data: updatedRow, error } = await db
                 .from('operators')
                 .update(updatePayload)
-                .eq('code', activeOperator);
+                .eq('code', activeOperator)
+                .select()
+                .maybeSingle();
 
             if (error) {
                 alert("Error updating live streaming status: " + error.message);
@@ -808,7 +860,11 @@ NEWS</textarea>
                     const otherInput = document.getElementById(styleMode === 'style2' ? 'input-live-kick' : 'input-live-kick-s2');
                     if (otherInput) otherInput.value = rawChannel;
                 }
-                updateLiveStatusUI(isLive, styleMode);
+                if (updatedRow) {
+                    applyOperatorRowToUI(updatedRow);
+                } else {
+                    updateLiveStatusUI(isLive, styleMode);
+                }
                 highlightCurrentVideo();
             }
         };
@@ -860,16 +916,83 @@ NEWS</textarea>
             liveIframe.src = channelUrl.toString();
         };
 
-        window.toggleStyle2Focus = async function(isVideoFocus) {
-            updateFocusLabels(isVideoFocus);
+        // Toggle between Host Full Frame (false) and News Clips Full Frame (true)
+        window.toggleStyle2Focus = async function(isClipsFull) {
+            updateFocusLabels(isClipsFull);
             if (!activeOperator) return;
-            const focusVal = isVideoFocus ? 'video' : 'host';
-            const { error } = await db
+
+            const chkVideo = document.getElementById('chk-s2-show-video');
+            let payload = {};
+
+            if (isClipsFull) {
+                payload.style2_focus = 'clip_full';
+                payload.style2_show_video = true;
+                if (chkVideo) chkVideo.checked = true;
+
+                if (!activeStyle2ClipUrl) {
+                    const { data: clips } = await db
+                        .from('live_style2_clips')
+                        .select('*')
+                        .eq('operator_code', activeOperator)
+                        .order('id', { ascending: true })
+                        .limit(1);
+                    if (clips && clips.length > 0 && clips[0].url) {
+                        payload.style2_clip_url = clips[0].url.trim();
+                        payload.style2_clip_at = Date.now();
+                    }
+                }
+            } else {
+                payload.style2_focus = 'host_full';
+                payload.style2_show_video = false;
+                if (chkVideo) chkVideo.checked = false;
+            }
+
+            const { data: updatedRow, error } = await db
                 .from('operators')
-                .update({ style2_focus: focusVal })
-                .eq('code', activeOperator);
+                .update(payload)
+                .eq('code', activeOperator)
+                .select()
+                .maybeSingle();
+
             if (error) {
                 alert("Error updating focus: " + error.message);
+            } else if (updatedRow) {
+                applyOperatorRowToUI(updatedRow);
+            }
+        };
+
+        // Checkbox for Show Video Player (iframe): true -> Split (Host + Clips), false -> Host Full Frame
+        window.toggleStyle2ShowVideo = async function(isChecked) {
+            if (!activeOperator) return;
+            let payload = {
+                style2_show_video: isChecked,
+                style2_focus: isChecked ? 'split' : 'host_full'
+            };
+
+            if (isChecked && !activeStyle2ClipUrl) {
+                const { data: clips } = await db
+                    .from('live_style2_clips')
+                    .select('*')
+                    .eq('operator_code', activeOperator)
+                    .order('id', { ascending: true })
+                    .limit(1);
+                if (clips && clips.length > 0 && clips[0].url) {
+                    payload.style2_clip_url = clips[0].url.trim();
+                    payload.style2_clip_at = Date.now();
+                }
+            }
+
+            const { data: updatedRow, error } = await db
+                .from('operators')
+                .update(payload)
+                .eq('code', activeOperator)
+                .select()
+                .maybeSingle();
+
+            if (error) {
+                alert("Error updating display: " + error.message);
+            } else if (updatedRow) {
+                applyOperatorRowToUI(updatedRow);
             }
         };
 
@@ -914,7 +1037,6 @@ NEWS</textarea>
             const listEl = document.getElementById('s2-clips-list');
             if (!listEl || !activeOperator) return;
 
-            listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size:12px;">Loading clips...</p>';
             const { data, error } = await db
                 .from('live_style2_clips')
                 .select('*')
@@ -922,26 +1044,28 @@ NEWS</textarea>
                 .order('id', { ascending: true });
 
             if (error) {
-                listEl.innerHTML = `<p style="text-align:center; color:#ff453a; font-size:12px;">Run SQL setup first: ${error.message}</p>`;
+                listEl.innerHTML = `<p style="text-align:center; color:#ff453a; font-size:12px;">Error: ${error.message}</p>`;
                 return;
             }
 
             if (!data || data.length === 0) {
-                listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size:12px;">No clips saved yet.</p>';
+                listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>';
                 return;
             }
 
             let html = '<table><thead><tr><th style="width:40px;">#</th><th>Video Link</th><th style="width:90px;">Actions</th></tr></thead><tbody>';
             data.forEach((item, index) => {
                 const safeUrl = btoa(encodeURIComponent(item.url || ''));
-                const isPlaying = activeStyle2ClipUrl && item.url === activeStyle2ClipUrl;
+                const isPlaying = activeStyle2ShowVideo && activeStyle2ClipUrl && item.url === activeStyle2ClipUrl;
                 const rowStyle = isPlaying ? 'background: rgba(40, 167, 69, 0.18);' : '';
                 const firstCellStyle = isPlaying ? 'box-shadow: inset 4px 0 0 #28a745; font-weight: 800;' : 'font-weight: 700;';
-                const badge = isPlaying ? '<div><span class="now-playing-tag">PLAYING</span></div>' : '';
+                const promoBadge = index === 0 ? '<span class="promo-tag">NEWS PROMO</span>' : '';
+                const playingBadge = isPlaying ? '<span class="now-playing-tag">PLAYING</span>' : '';
+                const badgesHtml = (promoBadge || playingBadge) ? `<div>${promoBadge}${playingBadge}</div>` : '';
                 const cleanText = (item.url || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
                 html += `<tr style="${rowStyle}">
                     <td style="${firstCellStyle}">${index + 1}</td>
-                    <td><div class="clip-url-cell" title="${cleanText}">${cleanText}</div>${badge}</td>
+                    <td><div class="clip-url-cell" title="${cleanText}">${cleanText}</div>${badgesHtml}</td>
                     <td style="white-space:nowrap;">
                         <button type="button" class="btn-sm play-btn" onclick="playStyle2Clip('${safeUrl}')"><i class="fa-solid fa-play"></i></button>
                         <button type="button" class="btn-sm delete-btn" onclick="deleteStyle2Clip(${item.id})"><i class="fa-solid fa-trash"></i></button>
@@ -986,30 +1110,32 @@ NEWS</textarea>
             }
         };
 
+        // Play button in list -> show Host box + News Clips box (split) and autoplay clip
         window.playStyle2Clip = async function(safeUrl) {
             if (!activeOperator) return;
             const clipUrl = decodeURIComponent(atob(safeUrl));
 
-            const { error } = await db
+            const { data: updatedRow, error } = await db
                 .from('operators')
                 .update({
                     style2_clip_url: clipUrl,
                     style2_clip_at: Date.now(),
-                    style2_show_video: true
+                    style2_show_video: true,
+                    style2_focus: 'split'
                 })
-                .eq('code', activeOperator);
+                .eq('code', activeOperator)
+                .select()
+                .maybeSingle();
 
             if (error) {
                 alert("Error playing clip: " + error.message);
             } else {
-                activeStyle2ClipUrl = clipUrl;
-                const chkVideo = document.getElementById('chk-s2-show-video');
-                if (chkVideo) chkVideo.checked = true;
+                if (updatedRow) applyOperatorRowToUI(updatedRow);
                 loadStyle2Clips();
                 statusBadge.style.display = 'block';
                 statusBadge.style.backgroundColor = '#28a745';
                 statusBadge.style.color = '#fff';
-                statusBadge.innerText = 'Playing news clip on Style 2!';
+                statusBadge.innerText = 'Playing clip in Host + News Clips split view!';
                 setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
             }
         };
@@ -1480,6 +1606,7 @@ NEWS</textarea>
             document.getElementById('dashboard').style.display = 'flex'; 
             document.getElementById('display-code').textContent = code;
             
+            setupOperatorRealtime();
             await loadLiveStatus();
             await loadData();
         }
