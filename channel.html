@@ -49,46 +49,57 @@
             height: 100%;
             z-index: 2;
             display: none;
-            background: linear-gradient(135deg, #091836 0%, #163b7a 50%, #071229 100%);
+            background: #000000;
             overflow: hidden;
         }
 
         .style2-split-area {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            top: 14%;
+            bottom: 16.8%;
+            left: 1.4%;
+            right: 1.4%;
             display: flex;
             flex-direction: row;
             align-items: stretch;
             justify-content: center;
-            gap: 4px;
-            padding: 1.5% 1.5% 14% 1.5%;
+            gap: 3px;
             z-index: 2;
+            background: #000000;
+            overflow: hidden;
         }
 
         .style2-split-area.no-frame-pad {
-            padding: 0;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
             gap: 3px;
         }
 
         .style2-pane {
             position: relative;
             height: 100%;
-            background: #000;
+            background: #000000;
             overflow: hidden;
             transition: width 0.35s ease, border-color 0.35s ease;
-            border: 3px solid rgba(255, 215, 0, 0.45);
+            border: 2px solid #d4a81e;
         }
 
         .style2-pane.focused {
-            border-color: #ffcc00;
-            box-shadow: 0 0 18px rgba(255, 204, 0, 0.35);
+            border-color: #ffd700;
             z-index: 3;
         }
 
-        .style2-pane iframe,
+        .style2-pane iframe {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: none;
+            pointer-events: auto;
+        }
+
         .style2-pane video {
             position: absolute;
             top: 0;
@@ -97,6 +108,7 @@
             height: 100%;
             border: none;
             object-fit: cover;
+            background: #000;
             pointer-events: auto;
         }
 
@@ -257,7 +269,7 @@
                     </div>
                     <div id="style2-clip-box" class="style2-pane" style="width: 66%;">
                         <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
-                        <video id="style2-clip-video" autoplay loop playsinline style="display:none; object-fit:contain; background:#000;"></video>
+                        <video id="style2-clip-video" autoplay loop playsinline style="display:none;"></video>
                     </div>
                 </div>
                 <div id="style2-frame-overlay">
@@ -345,6 +357,8 @@
         let activeStyle2ClipType = '';
         let activeStyle2ClipMuted = null;
         let activeStyle2FrameUrl = '';
+        let currentStyle2HostPct = 0.34;
+        let currentStyle2ClipPct = 0.66;
         let isInstantMode = false;
         let lastInstantPlayAt = null;
         const playerWrapper = document.querySelector('.player-wrapper');
@@ -435,6 +449,43 @@
             return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
+        function fitIframeToBox(boxW, boxH, iframeEl) {
+            if (!iframeEl || boxW <= 0 || boxH <= 0) return;
+            const ratio = 16 / 9;
+            let w, h;
+            if (boxW / boxH > ratio) {
+                w = boxW;
+                h = boxW / ratio;
+            } else {
+                h = boxH;
+                w = boxH * ratio;
+            }
+            // Slight 2% overscan removes any edge letterboxing lines
+            iframeEl.style.width = Math.ceil(w * 1.02) + 'px';
+            iframeEl.style.height = Math.ceil(h * 1.02) + 'px';
+        }
+
+        function fitStyle2Media() {
+            const stage = document.getElementById('live-style2-stage');
+            if (!stage || stage.style.display === 'none') return;
+            const splitArea = document.getElementById('style2-split-area');
+            const hostIframe = document.getElementById('style2-host-iframe');
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            if (!splitArea) return;
+
+            const totalW = splitArea.clientWidth;
+            const totalH = splitArea.clientHeight;
+            if (totalW <= 0 || totalH <= 0) return;
+
+            const hostW = totalW * currentStyle2HostPct;
+            const clipW = totalW * currentStyle2ClipPct;
+
+            fitIframeToBox(hostW, totalH, hostIframe);
+            if (clipW > 0) {
+                fitIframeToBox(clipW, totalH, clipIframe);
+            }
+        }
+
         function clearStyle2Stage() {
             const stage = document.getElementById('live-style2-stage');
             const hostIframe = document.getElementById('style2-host-iframe');
@@ -501,11 +552,15 @@
             if (showVideo) {
                 clipBox.style.display = 'block';
                 if (focus === 'host') {
+                    currentStyle2HostPct = 0.66;
+                    currentStyle2ClipPct = 0.34;
                     hostBox.style.width = '66%';
                     clipBox.style.width = '34%';
                     hostBox.classList.add('focused');
                     clipBox.classList.remove('focused');
                 } else {
+                    currentStyle2HostPct = 0.34;
+                    currentStyle2ClipPct = 0.66;
                     hostBox.style.width = '34%';
                     clipBox.style.width = '66%';
                     hostBox.classList.remove('focused');
@@ -513,10 +568,16 @@
                 }
             } else {
                 clipBox.style.display = 'none';
+                currentStyle2HostPct = 1.0;
+                currentStyle2ClipPct = 0;
                 hostBox.style.width = '100%';
                 hostBox.classList.add('focused');
                 clipBox.classList.remove('focused');
             }
+
+            // Size iframes to cover panes cleanly without black bars
+            fitStyle2Media();
+            setTimeout(fitStyle2Media, 380);
 
             // 3. Host Feed (Kick) + Audio Focus
             const wantHostMuted = showVideo && focus === 'video';
@@ -891,6 +952,7 @@
                 const scale = wrapper.clientWidth / 1920;
                 scaler.style.transform = `scale(${scale})`;
             }
+            fitStyle2Media();
         }
         window.addEventListener('resize', resizeOverlay);
 
