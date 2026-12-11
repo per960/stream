@@ -67,6 +67,8 @@
         textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 44px; }
 
         .action-btn { width: 100%; padding: 14px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size:15px; cursor: pointer; transition: background-color 0.3s ease; }
+        .slim-btn { width: 100%; padding: 9px 8px; background-color: var(--accent-red); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color 0.3s ease; }
+        .live-btn-row { display: flex; gap: 8px; }
         .test-btn { background-color: #2c2c2e; margin-bottom: 10px; } .test-btn:hover { background-color: #3a3a3c; }
         
         .table-wrapper { width: 100%; } 
@@ -103,7 +105,7 @@
         #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 2px solid var(--border-color); background: #000; }
         .live-preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
         .live-preview-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
-        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 8px; margin-top: 10px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
+        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 7px; border-radius: 7px; margin-top: 8px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
         .live-status-pill.on { background: rgba(40, 167, 69, 0.2); border-color: #28a745; color: #28a745; }
         h3 { font-size: 15px; margin-top: 0px; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 12px; color: #fff;}
         .input-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; } 
@@ -198,16 +200,16 @@
                 <div id="live-sub-style1" class="live-sub-group active">
                     <label>Kick Username</label>
                     <input type="text" id="input-live-kick" placeholder="Enter Kick username...">
-                    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                        <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview('style1')"><i class="fa-solid fa-video"></i> Camera Preview</button>
-                        <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style1')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
+                    <div class="live-btn-row" style="margin-bottom: 10px;">
+                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview('style1')"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style1')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
                     </div>
                     <div id="live-preview-container" class="live-preview-box">
                         <iframe id="live-preview-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     </div>
-                    <div style="display: flex; gap: 10px; margin-top: 12px;">
-                        <button type="button" id="btn-start-live" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style1')"><i class="fa-solid fa-play"></i> Start Live</button>
-                        <button type="button" id="btn-stop-live" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style1')"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                    <div class="live-btn-row" style="margin-top: 10px;">
+                        <button type="button" id="btn-start-live" class="slim-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style1')"><i class="fa-solid fa-play"></i> Start Live</button>
+                        <button type="button" id="btn-stop-live" class="slim-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style1')"><i class="fa-solid fa-stop"></i> Stop Live</button>
                     </div>
                     <div id="live-status-pill" class="live-status-pill">Live Status: OFF</div>
                 </div>
@@ -216,16 +218,16 @@
                 <div id="live-sub-style2" class="live-sub-group">
                     <label>Kick Username (Host)</label>
                     <input type="text" id="input-live-kick-s2" placeholder="Enter Kick username...">
-                    <div style="display: flex; gap: 10px; margin-bottom: 12px;">
-                        <button type="button" class="action-btn" style="flex: 1;" onclick="loadLivePreview('style2')"><i class="fa-solid fa-video"></i> Camera Preview</button>
-                        <button type="button" class="action-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style2')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
+                    <div class="live-btn-row" style="margin-bottom: 10px;">
+                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview('style2')"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style2')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
                     </div>
                     <div id="live-preview-container-s2" class="live-preview-box">
                         <iframe id="live-preview-iframe-s2" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     </div>
-                    <div style="display: flex; gap: 10px; margin-top: 12px;">
-                        <button type="button" id="btn-start-live-s2" class="action-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style2')"><i class="fa-solid fa-play"></i> Start Live</button>
-                        <button type="button" id="btn-stop-live-s2" class="action-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style2')"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                    <div class="live-btn-row" style="margin-top: 10px;">
+                        <button type="button" id="btn-start-live-s2" class="slim-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style2')"><i class="fa-solid fa-play"></i> Start Live</button>
+                        <button type="button" id="btn-stop-live-s2" class="slim-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style2')"><i class="fa-solid fa-stop"></i> Stop Live</button>
                     </div>
                     <div id="live-status-pill-s2" class="live-status-pill">Live Status: OFF</div>
 
@@ -252,7 +254,7 @@
                         </div>
                         <label style="margin-top: 8px;">Frame Overlay URL (PNG / Image)</label>
                         <textarea id="input-s2-frame-url" placeholder="Paste Frame Overlay image URL..." rows="2"></textarea>
-                        <button type="button" class="action-btn" style="padding: 11px; font-size: 13px; background: #0a84ff;" onclick="saveStyle2FrameUrl(this)"><i class="fa-solid fa-save"></i> Save Frame Overlay</button>
+                        <button type="button" class="slim-btn" style="background: #0a84ff;" onclick="saveStyle2FrameUrl(this)"><i class="fa-solid fa-save"></i> Save Frame Overlay</button>
                     </div>
 
                     <!-- News Clips Add & List -->
@@ -260,7 +262,7 @@
                         <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List</div>
                         <label>Clip Video URL (YouTube, Twitch, Kick, or MP4)</label>
                         <textarea id="input-s2-clip-url" placeholder="Paste news clip link here..." rows="2"></textarea>
-                        <button type="button" class="action-btn" style="padding: 11px; font-size: 13px;" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
+                        <button type="button" class="slim-btn" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
                         <div id="s2-clips-list" style="margin-top: 12px;">
                             <p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>
                         </div>
@@ -689,7 +691,6 @@ NEWS</textarea>
             const target = document.getElementById('live-sub-' + styleId);
             if (target) target.classList.add('active');
 
-            // Stop inactive preview iframe to avoid duplicate audio
             const f1 = document.getElementById('live-preview-iframe');
             const f2 = document.getElementById('live-preview-iframe-s2');
             if (styleId !== 'style1' && f1) f1.src = '';
