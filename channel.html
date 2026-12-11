@@ -36,8 +36,91 @@
             aspect-ratio: 16 / 9;
         }
 
-        .player-wrapper iframe {
+        .player-wrapper > iframe {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: auto;
+        }
+
+        /* LIVE STYLE 2 NEWS STAGE */
+        #live-style2-stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: none;
+            background: linear-gradient(135deg, #091836 0%, #163b7a 50%, #071229 100%);
+            overflow: hidden;
+        }
+
+        .style2-split-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: center;
+            gap: 4px;
+            padding: 1.5% 1.5% 14% 1.5%;
+            z-index: 2;
+        }
+
+        .style2-split-area.no-frame-pad {
+            padding: 0;
+            gap: 3px;
+        }
+
+        .style2-pane {
+            position: relative;
+            height: 100%;
+            background: #000;
+            overflow: hidden;
+            transition: width 0.35s ease, border-color 0.35s ease;
+            border: 3px solid rgba(255, 215, 0, 0.45);
+        }
+
+        .style2-pane.focused {
+            border-color: #ffcc00;
+            box-shadow: 0 0 18px rgba(255, 204, 0, 0.35);
+            z-index: 3;
+        }
+
+        .style2-pane iframe,
+        .style2-pane video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            object-fit: cover;
+            pointer-events: auto;
+        }
+
+        #style2-frame-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            pointer-events: none;
+            display: none;
+        }
+
+        #style2-frame-img,
+        #style2-frame-vid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: none;
+            pointer-events: none;
         }
 
         #overlay-scaler {
@@ -165,6 +248,23 @@
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
             <iframe id="iframe1" src="" style="display:none;" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+
+            <!-- LIVE STYLE 2: HOST + NEWS CLIP + FRAME OVERLAY -->
+            <div id="live-style2-stage">
+                <div id="style2-split-area" class="style2-split-area">
+                    <div id="style2-host-box" class="style2-pane" style="width: 34%;">
+                        <iframe id="style2-host-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+                    </div>
+                    <div id="style2-clip-box" class="style2-pane" style="width: 66%;">
+                        <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                        <video id="style2-clip-video" autoplay loop playsinline style="display:none; object-fit:contain; background:#000;"></video>
+                    </div>
+                </div>
+                <div id="style2-frame-overlay">
+                    <img id="style2-frame-img" src="" />
+                    <video id="style2-frame-vid" autoplay loop muted playsinline></video>
+                </div>
+            </div>
             
             <div id="overlay-scaler">
 
@@ -236,7 +336,15 @@
 
         let isOperatorAllowed = true;
         let isLiveMode = false;
+        let activeLiveStyle = '';
         let activeKickChannel = '';
+        let activeStyle2HostChannel = '';
+        let activeStyle2HostMuted = null;
+        let activeStyle2ClipUrl = '';
+        let activeStyle2ClipAt = null;
+        let activeStyle2ClipType = '';
+        let activeStyle2ClipMuted = null;
+        let activeStyle2FrameUrl = '';
         let isInstantMode = false;
         let lastInstantPlayAt = null;
         const playerWrapper = document.querySelector('.player-wrapper');
@@ -282,7 +390,7 @@
             return Array.from(parents).map(p => `parent=${encodeURIComponent(p)}`).join('&');
         }
 
-        function buildEmbedUrl(videoUrl, offsetSeconds = 0) {
+        function buildEmbedUrl(videoUrl, offsetSeconds = 0, isMuted = false) {
             let fullUrl = videoUrl;
             let videoId = null; let playlistId = null; let twitchVideoId = null; let kickChannel = null;
             try {
@@ -304,19 +412,177 @@
             } catch(e){}
 
             if (kickChannel) {
-                fullUrl = `https://player.kick.com/${encodeURIComponent(kickChannel)}?autoplay=true&muted=false`;
+                fullUrl = `https://player.kick.com/${encodeURIComponent(kickChannel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
             } else if (twitchVideoId) {
-                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=true&muted=false&time=${secToTwitchTime(offsetSeconds)}`;
+                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=true&muted=${isMuted ? 'true' : 'false'}&time=${secToTwitchTime(offsetSeconds)}`;
             } else if (playlistId && !videoId) {
-                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
             } else if (videoId) {
-                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
                 if(playlistId) fullUrl += `&list=${playlistId}`;
             } else {
                 const sep = videoUrl.includes('?') ? '&' : '?';
                 fullUrl += `${sep}autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
             }
             return fullUrl;
+        }
+
+        function isDirectVideoFile(url) {
+            return Boolean(url && url.match(/\.(mp4|webm|ogg)(\?.*)?$/i));
+        }
+
+        function isYoutubeLink(url) {
+            return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
+        }
+
+        function clearStyle2Stage() {
+            const stage = document.getElementById('live-style2-stage');
+            const hostIframe = document.getElementById('style2-host-iframe');
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            const frameOverlay = document.getElementById('style2-frame-overlay');
+
+            if (stage) stage.style.display = 'none';
+            if (hostIframe) hostIframe.src = '';
+            if (clipIframe) { clipIframe.src = ''; clipIframe.style.display = 'none'; }
+            if (clipVideo) {
+                try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
+                clipVideo.style.display = 'none';
+            }
+            if (frameOverlay) frameOverlay.style.display = 'none';
+
+            activeStyle2HostChannel = '';
+            activeStyle2HostMuted = null;
+            activeStyle2ClipUrl = '';
+            activeStyle2ClipAt = null;
+            activeStyle2ClipType = '';
+            activeStyle2ClipMuted = null;
+            activeStyle2FrameUrl = '';
+        }
+
+        function applyStyle2Stage(opData) {
+            const stage = document.getElementById('live-style2-stage');
+            const splitArea = document.getElementById('style2-split-area');
+            const hostBox = document.getElementById('style2-host-box');
+            const clipBox = document.getElementById('style2-clip-box');
+            const hostIframe = document.getElementById('style2-host-iframe');
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            const frameOverlay = document.getElementById('style2-frame-overlay');
+            const frameImg = document.getElementById('style2-frame-img');
+            const frameVid = document.getElementById('style2-frame-vid');
+
+            if (!stage) return;
+            stage.style.display = 'block';
+
+            const channel = extractKickUsername(opData.twitch_username);
+            const showVideo = opData.style2_show_video !== false;
+            const showFrame = opData.style2_show_frame !== false;
+            const frameUrl = (opData.style2_frame_url || '').trim();
+            const clipUrl = (opData.style2_clip_url || '').trim();
+            const clipAt = opData.style2_clip_at || 0;
+            const focus = (opData.style2_focus || 'video') === 'host' ? 'host' : 'video';
+
+            // 1. Frame Overlay visibility
+            const hasActiveFrame = showFrame && frameUrl !== '';
+            if (hasActiveFrame) {
+                frameOverlay.style.display = 'block';
+                splitArea.classList.remove('no-frame-pad');
+                if (activeStyle2FrameUrl !== frameUrl) {
+                    activeStyle2FrameUrl = frameUrl;
+                    applyMediaLayer(frameUrl, frameImg, frameVid);
+                }
+            } else {
+                frameOverlay.style.display = 'none';
+                splitArea.classList.add('no-frame-pad');
+            }
+
+            // 2. Layout Proportions & Active Border Focus
+            if (showVideo) {
+                clipBox.style.display = 'block';
+                if (focus === 'host') {
+                    hostBox.style.width = '66%';
+                    clipBox.style.width = '34%';
+                    hostBox.classList.add('focused');
+                    clipBox.classList.remove('focused');
+                } else {
+                    hostBox.style.width = '34%';
+                    clipBox.style.width = '66%';
+                    hostBox.classList.remove('focused');
+                    clipBox.classList.add('focused');
+                }
+            } else {
+                clipBox.style.display = 'none';
+                hostBox.style.width = '100%';
+                hostBox.classList.add('focused');
+                clipBox.classList.remove('focused');
+            }
+
+            // 3. Host Feed (Kick) + Audio Focus
+            const wantHostMuted = showVideo && focus === 'video';
+            if (channel && (channel !== activeStyle2HostChannel || wantHostMuted !== activeStyle2HostMuted)) {
+                activeStyle2HostChannel = channel;
+                activeStyle2HostMuted = wantHostMuted;
+                hostIframe.src = `https://player.kick.com/${encodeURIComponent(channel)}?autoplay=true&muted=${wantHostMuted ? 'true' : 'false'}`;
+            }
+
+            // 4. Video Clip Feed + Audio Focus
+            const wantClipMuted = !showVideo || focus === 'host';
+            if (!showVideo || !clipUrl) {
+                if (activeStyle2ClipUrl !== '') {
+                    clipIframe.src = '';
+                    clipIframe.style.display = 'none';
+                    try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
+                    clipVideo.style.display = 'none';
+                    activeStyle2ClipUrl = '';
+                    activeStyle2ClipAt = null;
+                    activeStyle2ClipType = '';
+                    activeStyle2ClipMuted = null;
+                }
+                return;
+            }
+
+            const isNewClip = (clipUrl !== activeStyle2ClipUrl) || (clipAt !== activeStyle2ClipAt);
+            const muteChanged = (wantClipMuted !== activeStyle2ClipMuted);
+
+            if (isNewClip) {
+                activeStyle2ClipUrl = clipUrl;
+                activeStyle2ClipAt = clipAt;
+                activeStyle2ClipMuted = wantClipMuted;
+
+                if (isDirectVideoFile(clipUrl)) {
+                    activeStyle2ClipType = 'html5';
+                    clipIframe.src = '';
+                    clipIframe.style.display = 'none';
+
+                    clipVideo.style.display = 'block';
+                    clipVideo.src = clipUrl;
+                    clipVideo.muted = wantClipMuted;
+                    clipVideo.play().catch(() => {
+                        clipVideo.muted = true;
+                        clipVideo.play().catch(() => {});
+                    });
+                } else {
+                    activeStyle2ClipType = isYoutubeLink(clipUrl) ? 'youtube' : 'iframe';
+                    try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
+                    clipVideo.style.display = 'none';
+
+                    clipIframe.style.display = 'block';
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
+                }
+            } else if (muteChanged) {
+                activeStyle2ClipMuted = wantClipMuted;
+                if (activeStyle2ClipType === 'html5') {
+                    clipVideo.muted = wantClipMuted;
+                } else if (activeStyle2ClipType === 'youtube' && clipIframe.contentWindow) {
+                    const cmd = wantClipMuted ? 'mute' : 'unMute';
+                    try {
+                        clipIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*');
+                    } catch(e) {}
+                } else {
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
+                }
+            }
         }
 
         function handleInstantPlay(instantUrl, instantAt) {
@@ -329,8 +595,10 @@
                 lastInstantPlayAt = instantAt;
                 isInstantMode = true;
                 isLiveMode = false;
+                activeLiveStyle = '';
                 activeKickChannel = '';
 
+                clearStyle2Stage();
                 const livePlayer = document.getElementById('iframe1');
                 if (livePlayer) {
                     livePlayer.src = '';
@@ -340,38 +608,58 @@
                 const player = document.getElementById('video-player');
                 if (player) {
                     player.style.display = 'block';
-                    player.src = buildEmbedUrl(instantUrl, 0);
+                    player.src = buildEmbedUrl(instantUrl, 0, false);
                 }
             }
         }
 
-        function applyLiveState(isLive, kickUsername) {
+        function applyLiveState(opData) {
             const videoPlayer = document.getElementById('video-player');
             const livePlayer = document.getElementById('iframe1');
-            const channel = extractKickUsername(kickUsername);
+            const isLive = Boolean(opData && opData.is_live);
+            const liveStyle = (opData && opData.live_style === 'style2') ? 'style2' : 'style1';
+            const channel = extractKickUsername(opData ? opData.twitch_username : '');
 
             if (isLive && channel) {
-                if (!isLiveMode || activeKickChannel !== channel) {
-                    isLiveMode = true;
-                    isInstantMode = false;
-                    activeKickChannel = channel;
+                isLiveMode = true;
+                isInstantMode = false;
 
-                    if (videoPlayer) {
-                        videoPlayer.src = '';
-                        videoPlayer.style.display = 'none';
+                if (videoPlayer) {
+                    videoPlayer.src = '';
+                    videoPlayer.style.display = 'none';
+                }
+                currentVideoIndex = -1;
+
+                if (liveStyle === 'style2') {
+                    if (activeLiveStyle !== 'style2') {
+                        activeLiveStyle = 'style2';
+                        activeKickChannel = '';
+                        if (livePlayer) {
+                            livePlayer.src = '';
+                            livePlayer.style.display = 'none';
+                        }
                     }
-                    currentVideoIndex = -1;
-
-                    if (livePlayer) {
-                        livePlayer.src = `https://player.kick.com/${encodeURIComponent(channel)}?autoplay=true&muted=false`;
-                        livePlayer.style.display = 'block';
+                    applyStyle2Stage(opData);
+                } else {
+                    if (activeLiveStyle === 'style2') {
+                        clearStyle2Stage();
+                    }
+                    if (activeLiveStyle !== 'style1' || activeKickChannel !== channel) {
+                        activeLiveStyle = 'style1';
+                        activeKickChannel = channel;
+                        if (livePlayer) {
+                            livePlayer.src = `https://player.kick.com/${encodeURIComponent(channel)}?autoplay=true&muted=false`;
+                            livePlayer.style.display = 'block';
+                        }
                     }
                 }
             } else {
                 const wasLive = isLiveMode;
                 isLiveMode = false;
+                activeLiveStyle = '';
                 activeKickChannel = '';
 
+                clearStyle2Stage();
                 if (livePlayer && (wasLive || livePlayer.style.display !== 'none')) {
                     livePlayer.src = '';
                     livePlayer.style.display = 'none';
@@ -389,6 +677,7 @@
         function stopPlayingAndHide() {
             isOperatorAllowed = false;
             isLiveMode = false;
+            activeLiveStyle = '';
             isInstantMode = false;
             activeKickChannel = '';
             clearTimeout(syncInterval);
@@ -406,6 +695,8 @@
                 livePlayer.style.display = 'none';
             }
 
+            clearStyle2Stage();
+
             document.querySelectorAll('video').forEach(v => {
                 try { v.pause(); } catch(e) {}
             });
@@ -421,7 +712,7 @@
 
             if (wasBlocked) {
                 document.querySelectorAll('video').forEach(v => {
-                    if (v.style.display !== 'none' && v.src) {
+                    if (v.id !== 'style2-clip-video' && v.style.display !== 'none' && v.src) {
                         v.play().catch(() => {});
                     }
                 });
@@ -438,7 +729,7 @@
             try {
                 const { data: opData, error } = await db
                     .from('operators')
-                    .select('max_devices, expires_at, is_live, twitch_username, instant_play_url, instant_play_at')
+                    .select('max_devices, expires_at, is_live, twitch_username, live_style, instant_play_url, instant_play_at, style2_clip_url, style2_clip_at, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
                     .eq('code', OPERATOR_CODE)
                     .maybeSingle();
 
@@ -455,7 +746,7 @@
                     const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
                     resumePlayingAndShow(true);
                     handleInstantPlay(opData.instant_play_url, opData.instant_play_at);
-                    applyLiveState(Boolean(opData.is_live), opData.twitch_username);
+                    applyLiveState(opData);
                     if (wasBlocked && !isLiveMode && !isInstantMode) scheduleVideo();
                     return true;
                 }
@@ -472,8 +763,8 @@
                 if(vidEl) vidEl.style.display = 'none'; 
                 return; 
             }
-            if (url.match(/\.(mp4|webm|ogg)$/i)) {
-                if(vidEl) { vidEl.src = url; vidEl.style.display = 'block'; }
+            if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
+                if(vidEl) { vidEl.src = url; vidEl.style.display = 'block'; vidEl.play().catch(() => {}); }
                 if(imgEl) imgEl.style.display = 'none';
             } else {
                 if(imgEl) { imgEl.src = url; imgEl.style.display = 'block'; }
@@ -540,7 +831,6 @@
             }, 2000); 
         }
 
-        // AUTO-ADJUSTING DURATION SLIDER
         function startImageSlider() {
             if (!isOperatorAllowed) return;
             const sliderContainer = document.getElementById('top-image-slider');
@@ -774,7 +1064,7 @@
                     handleInstantPlay(opRes.data.instant_play_url, opRes.data.instant_play_at);
                 }
 
-                applyLiveState(Boolean(opRes.data.is_live), opRes.data.twitch_username);
+                applyLiveState(opRes.data);
                 
                 updateMarquees(); 
                 startImageSlider(); 
@@ -896,7 +1186,7 @@
                 currentVideoIndex = matchedIndex; 
                 const videoUrl = data.urlPlaylist[matchedIndex].url; 
                 const player = document.getElementById('video-player'); 
-                if (player) player.src = buildEmbedUrl(videoUrl, offsetSeconds);
+                if (player) player.src = buildEmbedUrl(videoUrl, offsetSeconds, false);
             }
         }
 
@@ -922,7 +1212,7 @@
             await loadPlaylist(); 
             setInterval(loadPlaylist, 5 * 60 * 1000); 
             setInterval(scheduleVideo, 1000); 
-            setInterval(checkOperatorDeviceLimit, 5000);
+            setInterval(checkOperatorDeviceLimit, 2500);
             resizeOverlay();
         }
 
