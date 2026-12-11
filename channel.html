@@ -74,7 +74,10 @@
             bottom: 0;
             left: 0;
             right: 0;
-            gap: 3px;
+        }
+
+        .style2-split-area.single-pane {
+            gap: 0;
         }
 
         .style2-pane {
@@ -82,13 +85,20 @@
             height: 100%;
             background: #000000;
             overflow: hidden;
-            transition: width 0.35s ease, border-color 0.35s ease;
+            transition: width 0.35s ease, opacity 0.25s ease, border-color 0.35s ease;
             border: 2px solid #d4a81e;
         }
 
         .style2-pane.focused {
             border-color: #ffd700;
             z-index: 3;
+        }
+
+        .style2-pane.pane-hidden {
+            width: 0 !important;
+            border: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
 
         .style2-pane iframe {
@@ -264,12 +274,12 @@
             <!-- LIVE STYLE 2: HOST + NEWS CLIP + FRAME OVERLAY -->
             <div id="live-style2-stage">
                 <div id="style2-split-area" class="style2-split-area">
-                    <div id="style2-host-box" class="style2-pane" style="width: 34%;">
+                    <div id="style2-host-box" class="style2-pane" style="width: 100%;">
                         <iframe id="style2-host-iframe" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     </div>
-                    <div id="style2-clip-box" class="style2-pane" style="width: 66%;">
+                    <div id="style2-clip-box" class="style2-pane pane-hidden" style="width: 0;">
                         <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
-                        <video id="style2-clip-video" autoplay loop playsinline style="display:none;"></video>
+                        <video id="style2-clip-video" autoplay playsinline style="display:none;"></video>
                     </div>
                 </div>
                 <div id="style2-frame-overlay">
@@ -357,8 +367,10 @@
         let activeStyle2ClipType = '';
         let activeStyle2ClipMuted = null;
         let activeStyle2FrameUrl = '';
-        let currentStyle2HostPct = 0.34;
-        let currentStyle2ClipPct = 0.66;
+        let latestOperatorRow = null;
+        let isFinishingClip = false;
+        let currentStyle2HostPct = 1.0;
+        let currentStyle2ClipPct = 0;
         let isInstantMode = false;
         let lastInstantPlayAt = null;
         const playerWrapper = document.querySelector('.player-wrapper');
@@ -430,9 +442,9 @@
             } else if (twitchVideoId) {
                 fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=true&muted=${isMuted ? 'true' : 'false'}&time=${secToTwitchTime(offsetSeconds)}`;
             } else if (playlistId && !videoId) {
-                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
             } else if (videoId) {
-                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
                 if(playlistId) fullUrl += `&list=${playlistId}`;
             } else {
                 const sep = videoUrl.includes('?') ? '&' : '?';
@@ -460,7 +472,6 @@
                 h = boxH;
                 w = boxH * ratio;
             }
-            // Slight 2% overscan removes any edge letterboxing lines
             iframeEl.style.width = Math.ceil(w * 1.02) + 'px';
             iframeEl.style.height = Math.ceil(h * 1.02) + 'px';
         }
@@ -480,11 +491,47 @@
             const hostW = totalW * currentStyle2HostPct;
             const clipW = totalW * currentStyle2ClipPct;
 
-            fitIframeToBox(hostW, totalH, hostIframe);
-            if (clipW > 0) {
-                fitIframeToBox(clipW, totalH, clipIframe);
-            }
+            if (hostW > 0) fitIframeToBox(hostW, totalH, hostIframe);
+            if (clipW > 0) fitIframeToBox(clipW, totalH, clipIframe);
         }
+
+        // Automatically switch to Host Full Frame when News Clip finishes playing
+        async function onStyle2ClipEnded() {
+            if (isFinishingClip) return;
+            if (!isLiveMode || activeLiveStyle !== 'style2') return;
+            isFinishingClip = true;
+
+            if (latestOperatorRow) {
+                latestOperatorRow.style2_show_video = false;
+                latestOperatorRow.style2_focus = 'host_full';
+                applyStyle2Stage(latestOperatorRow);
+            }
+
+            try {
+                await db
+                    .from('operators')
+                    .update({
+                        style2_show_video: false,
+                        style2_focus: 'host_full'
+                    })
+                    .eq('code', OPERATOR_CODE);
+            } catch (e) {}
+
+            setTimeout(() => { isFinishingClip = false; }, 1000);
+        }
+
+        // Listen for YouTube IFrame player state changes (0 = ENDED)
+        window.addEventListener('message', (event) => {
+            if (!event.data || typeof event.data !== 'string') return;
+            try {
+                const msg = JSON.parse(event.data);
+                if (msg.event === 'onStateChange' && msg.info === 0) {
+                    onStyle2ClipEnded();
+                } else if (msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 0) {
+                    onStyle2ClipEnded();
+                }
+            } catch (e) {}
+        });
 
         function clearStyle2Stage() {
             const stage = document.getElementById('live-style2-stage');
@@ -497,6 +544,7 @@
             if (hostIframe) hostIframe.src = '';
             if (clipIframe) { clipIframe.src = ''; clipIframe.style.display = 'none'; }
             if (clipVideo) {
+                clipVideo.onended = null;
                 try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
                 clipVideo.style.display = 'none';
             }
@@ -512,6 +560,7 @@
         }
 
         function applyStyle2Stage(opData) {
+            latestOperatorRow = Object.assign({}, opData);
             const stage = document.getElementById('live-style2-stage');
             const splitArea = document.getElementById('style2-split-area');
             const hostBox = document.getElementById('style2-host-box');
@@ -532,7 +581,17 @@
             const frameUrl = (opData.style2_frame_url || '').trim();
             const clipUrl = (opData.style2_clip_url || '').trim();
             const clipAt = opData.style2_clip_at || 0;
-            const focus = (opData.style2_focus || 'video') === 'host' ? 'host' : 'video';
+            const rawFocus = opData.style2_focus || 'host_full';
+
+            // Determine display mode: 'clip_full', 'split', or 'host_full'
+            let mode = 'host_full';
+            if (showVideo && clipUrl) {
+                if (rawFocus === 'clip_full' || rawFocus === 'video') {
+                    mode = 'clip_full';
+                } else {
+                    mode = 'split';
+                }
+            }
 
             // 1. Frame Overlay visibility
             const hasActiveFrame = showFrame && frameUrl !== '';
@@ -548,39 +607,51 @@
                 splitArea.classList.add('no-frame-pad');
             }
 
-            // 2. Layout Proportions & Active Border Focus
-            if (showVideo) {
-                clipBox.style.display = 'block';
-                if (focus === 'host') {
-                    currentStyle2HostPct = 0.66;
-                    currentStyle2ClipPct = 0.34;
-                    hostBox.style.width = '66%';
-                    clipBox.style.width = '34%';
-                    hostBox.classList.add('focused');
-                    clipBox.classList.remove('focused');
-                } else {
-                    currentStyle2HostPct = 0.34;
-                    currentStyle2ClipPct = 0.66;
-                    hostBox.style.width = '34%';
-                    clipBox.style.width = '66%';
-                    hostBox.classList.remove('focused');
-                    clipBox.classList.add('focused');
-                }
+            // 2. Layout Proportions
+            if (mode === 'clip_full') {
+                splitArea.classList.add('single-pane');
+                currentStyle2HostPct = 0;
+                currentStyle2ClipPct = 1.0;
+
+                hostBox.classList.add('pane-hidden');
+                hostBox.classList.remove('focused');
+                hostBox.style.width = '0';
+
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+                clipBox.style.width = '100%';
+            } else if (mode === 'split') {
+                splitArea.classList.remove('single-pane');
+                currentStyle2HostPct = 0.34;
+                currentStyle2ClipPct = 0.66;
+
+                hostBox.classList.remove('pane-hidden');
+                hostBox.classList.remove('focused');
+                hostBox.style.width = '34%';
+
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+                clipBox.style.width = '66%';
             } else {
-                clipBox.style.display = 'none';
+                // host_full
+                splitArea.classList.add('single-pane');
                 currentStyle2HostPct = 1.0;
                 currentStyle2ClipPct = 0;
-                hostBox.style.width = '100%';
+
+                hostBox.classList.remove('pane-hidden');
                 hostBox.classList.add('focused');
+                hostBox.style.width = '100%';
+
+                clipBox.classList.add('pane-hidden');
                 clipBox.classList.remove('focused');
+                clipBox.style.width = '0';
             }
 
-            // Size iframes to cover panes cleanly without black bars
             fitStyle2Media();
             setTimeout(fitStyle2Media, 380);
 
             // 3. Host Feed (Kick) + Audio Focus
-            const wantHostMuted = showVideo && focus === 'video';
+            const wantHostMuted = (mode !== 'host_full');
             if (channel && (channel !== activeStyle2HostChannel || wantHostMuted !== activeStyle2HostMuted)) {
                 activeStyle2HostChannel = channel;
                 activeStyle2HostMuted = wantHostMuted;
@@ -588,11 +659,12 @@
             }
 
             // 4. Video Clip Feed + Audio Focus
-            const wantClipMuted = !showVideo || focus === 'host';
-            if (!showVideo || !clipUrl) {
+            const wantClipMuted = (mode === 'host_full');
+            if (mode === 'host_full' || !clipUrl) {
                 if (activeStyle2ClipUrl !== '') {
                     clipIframe.src = '';
                     clipIframe.style.display = 'none';
+                    clipVideo.onended = null;
                     try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
                     clipVideo.style.display = 'none';
                     activeStyle2ClipUrl = '';
@@ -617,18 +689,26 @@
                     clipIframe.style.display = 'none';
 
                     clipVideo.style.display = 'block';
+                    clipVideo.loop = false;
                     clipVideo.src = clipUrl;
                     clipVideo.muted = wantClipMuted;
+                    clipVideo.onended = () => { onStyle2ClipEnded(); };
                     clipVideo.play().catch(() => {
                         clipVideo.muted = true;
                         clipVideo.play().catch(() => {});
                     });
                 } else {
                     activeStyle2ClipType = isYoutubeLink(clipUrl) ? 'youtube' : 'iframe';
+                    clipVideo.onended = null;
                     try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
                     clipVideo.style.display = 'none';
 
                     clipIframe.style.display = 'block';
+                    clipIframe.onload = () => {
+                        try {
+                            clipIframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'style2-clip' }), '*');
+                        } catch(e) {}
+                    };
                     clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
                 }
             } else if (muteChanged) {
@@ -786,6 +866,62 @@
             }
         }
 
+        function handleRealtimeOperatorUpdate(opData) {
+            if (!opData || new Date(opData.expires_at) < new Date()) {
+                stopPlayingAndHide();
+                return;
+            }
+            const maxDevices = (opData.max_devices !== null && opData.max_devices !== undefined) ? opData.max_devices : 1;
+            if (maxDevices <= 0) {
+                stopPlayingAndHide();
+                return;
+            }
+            const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
+            resumePlayingAndShow(true);
+            handleInstantPlay(opData.instant_play_url, opData.instant_play_at);
+            applyLiveState(opData);
+            if (wasBlocked && !isLiveMode && !isInstantMode) scheduleVideo();
+        }
+
+        function setupRealtimeSync() {
+            db.channel('ch-realtime-' + OPERATOR_CODE)
+                .on(
+                    'postgres_changes',
+                    { event: 'UPDATE', schema: 'public', table: 'operators', filter: `code=eq.${OPERATOR_CODE}` },
+                    (payload) => {
+                        if (payload && payload.new) {
+                            handleRealtimeOperatorUpdate(payload.new);
+                        }
+                    }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'overlay_settings', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'url_playlist', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { currentVideoIndex = -1; loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'apts_text', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'slider_text', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'slider_playlist', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .subscribe();
+        }
+
         async function checkOperatorDeviceLimit() {
             try {
                 const { data: opData, error } = await db
@@ -799,18 +935,8 @@
                     return false;
                 }
 
-                const maxDevices = (opData.max_devices !== null && opData.max_devices !== undefined) ? opData.max_devices : 1;
-                if (maxDevices <= 0) {
-                    stopPlayingAndHide();
-                    return false;
-                } else {
-                    const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
-                    resumePlayingAndShow(true);
-                    handleInstantPlay(opData.instant_play_url, opData.instant_play_at);
-                    applyLiveState(opData);
-                    if (wasBlocked && !isLiveMode && !isInstantMode) scheduleVideo();
-                    return true;
-                }
+                handleRealtimeOperatorUpdate(opData);
+                return isOperatorAllowed;
             } catch (e) {
                 return isOperatorAllowed;
             }
@@ -1271,6 +1397,7 @@
         async function init() {
             if (document.getElementById('display')) document.getElementById('display').textContent = "00:00 AM";
             updateDisplay(); setInterval(updateDisplay, 8000); 
+            setupRealtimeSync();
             await loadPlaylist(); 
             setInterval(loadPlaylist, 5 * 60 * 1000); 
             setInterval(scheduleVideo, 1000); 
