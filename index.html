@@ -63,21 +63,13 @@
         #master-save-wrapper { width: 100%; margin-top: 5px; margin-bottom: 5px; }
         label { display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; margin-left: 2px; }
         
-        input[type="text"], input[type="password"], input[type="number"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
+        input[type="text"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
         textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 44px; }
 
         .action-btn { width: 100%; padding: 14px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size:15px; cursor: pointer; transition: background-color 0.3s ease; }
         .slim-btn { width: 100%; padding: 9px 8px; background-color: var(--accent-red); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color 0.3s ease; }
         .live-btn-row { display: flex; gap: 8px; }
         .test-btn { background-color: #2c2c2e; margin-bottom: 10px; } .test-btn:hover { background-color: #3a3a3c; }
-
-        .s2-host-count-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 10px; }
-        .s2-host-count-row .count-col { width: 130px; flex-shrink: 0; }
-        .s2-host-count-row .apply-col { flex: 1; }
-        .s2-host-input-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-        .s2-host-input-row input { margin-bottom: 0 !important; flex: 1; }
-        .s2-host-cam-btn { padding: 10px 12px; background: #2c2c2e; color: #fff; border: 1px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: 12px; flex-shrink: 0; }
-        .s2-host-cam-btn:hover { background: var(--accent-red); border-color: var(--accent-red); }
         
         .table-wrapper { width: 100%; } 
         table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
@@ -223,22 +215,12 @@
                     <div id="live-status-pill" class="live-status-pill">Live Status: OFF</div>
                 </div>
 
-                <!-- STYLE 2 (MULTI-HOST DEBATE + NEWS CLIPS) -->
+                <!-- STYLE 2 -->
                 <div id="live-sub-style2" class="live-sub-group">
-                    <div class="s2-host-count-row">
-                        <div class="count-col">
-                            <label>Live Inputs (1-6)</label>
-                            <input type="number" id="input-s2-host-count" min="1" max="6" value="1" style="margin-bottom:0; text-align:center; font-weight:800;" oninput="onStyle2HostCountChange()" onchange="onStyle2HostCountChange()">
-                        </div>
-                        <div class="apply-col">
-                            <button type="button" class="slim-btn" style="background: #2c2c2e; border: 1px solid #444; height: 40px;" onclick="saveStyle2Hosts(this)"><i class="fa-solid fa-rotate"></i> Update Live Feeds</button>
-                        </div>
-                    </div>
-
-                    <div id="s2-hosts-container" style="margin-bottom: 8px;"></div>
-
+                    <label>Kick Username (Host)</label>
+                    <input type="text" id="input-live-kick-s2" placeholder="Enter Kick username...">
                     <div class="live-btn-row" style="margin-bottom: 10px;">
-                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview('style2', 0)"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview('style2')"><i class="fa-solid fa-video"></i> Camera Preview</button>
                         <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style2')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
                     </div>
                     <div id="live-preview-container-s2" class="live-preview-box">
@@ -593,7 +575,6 @@ NEWS</textarea>
         let activeInstantUrl = null;
         let activeStyle2ClipUrl = null;
         let activeStyle2ShowVideo = false;
-        let style2HostValues = [''];
         let liveRealtimeChannel = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
@@ -706,115 +687,6 @@ NEWS</textarea>
             return null;
         }
 
-        /* ===== STYLE 2 MULTI-HOST INPUT HELPERS ===== */
-        function parseStyle2HostsFromRow(row) {
-            if (row && row.style2_hosts) {
-                try {
-                    const parsed = JSON.parse(row.style2_hosts);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        return parsed.map(v => extractKickUsername(v)).filter(Boolean);
-                    }
-                } catch (e) {
-                    const split = String(row.style2_hosts).split(',').map(v => extractKickUsername(v)).filter(Boolean);
-                    if (split.length > 0) return split;
-                }
-            }
-            const fallback = row && row.twitch_username ? extractKickUsername(row.twitch_username) : '';
-            return fallback ? [fallback] : [''];
-        }
-
-        function syncStyle2HostValuesFromDOM() {
-            const inputs = document.querySelectorAll('#s2-hosts-container input[data-host-idx]');
-            inputs.forEach((inp) => {
-                const idx = parseInt(inp.getAttribute('data-host-idx'), 10);
-                if (!isNaN(idx)) {
-                    style2HostValues[idx] = inp.value;
-                }
-            });
-        }
-
-        function renderStyle2HostInputs(count) {
-            const container = document.getElementById('s2-hosts-container');
-            if (!container) return;
-            syncStyle2HostValuesFromDOM();
-
-            const safeCount = Math.max(1, Math.min(6, parseInt(count, 10) || 1));
-            let html = '';
-            for (let i = 0; i < safeCount; i++) {
-                const val = (style2HostValues[i] || '').replace(/"/g, '&quot;');
-                const lbl = i === 0 ? 'Kick Username 1 (Host)' : `Kick Username ${i + 1}`;
-                html += `
-                    <label>${lbl}</label>
-                    <div class="s2-host-input-row">
-                        <input type="text" data-host-idx="${i}" value="${val}" placeholder="Enter Kick username ${i + 1}..." oninput="style2HostValues[${i}] = this.value">
-                        <button type="button" class="s2-host-cam-btn" title="Preview Camera ${i + 1}" onclick="loadLivePreview('style2', ${i})"><i class="fa-solid fa-video"></i></button>
-                    </div>
-                `;
-            }
-            container.innerHTML = html;
-        }
-
-        window.onStyle2HostCountChange = function() {
-            const countEl = document.getElementById('input-s2-host-count');
-            if (!countEl) return;
-            let count = parseInt(countEl.value, 10);
-            if (isNaN(count) || count < 1) count = 1;
-            if (count > 6) {
-                count = 6;
-                countEl.value = 6;
-            }
-            renderStyle2HostInputs(count);
-        };
-
-        function getStyle2HostsArray() {
-            syncStyle2HostValuesFromDOM();
-            const countEl = document.getElementById('input-s2-host-count');
-            const count = Math.max(1, Math.min(6, parseInt(countEl ? countEl.value : 1, 10) || 1));
-            const list = [];
-            for (let i = 0; i < count; i++) {
-                const cleaned = extractKickUsername(style2HostValues[i] || '');
-                if (cleaned) list.push(cleaned);
-            }
-            return list;
-        }
-
-        window.saveStyle2Hosts = async function(btnEl) {
-            if (!activeOperator) return;
-            const hosts = getStyle2HostsArray();
-            if (hosts.length === 0) {
-                alert("Please enter at least one Kick username.");
-                return;
-            }
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update({
-                    twitch_username: hosts[0],
-                    style2_hosts: JSON.stringify(hosts)
-                })
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error updating live feeds: " + error.message);
-            } else {
-                const liveInput1 = document.getElementById('input-live-kick');
-                if (liveInput1) liveInput1.value = hosts[0];
-                if (updatedRow) applyOperatorRowToUI(updatedRow);
-                if (btnEl) {
-                    const origHtml = btnEl.innerHTML;
-                    const origBg = btnEl.style.backgroundColor;
-                    btnEl.style.backgroundColor = '#28a745';
-                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Feeds Updated!';
-                    setTimeout(() => {
-                        btnEl.style.backgroundColor = origBg;
-                        btnEl.innerHTML = origHtml;
-                    }, 1600);
-                }
-            }
-        };
-
         function setupOperatorRealtime() {
             if (!activeOperator) return;
             if (liveRealtimeChannel) {
@@ -828,6 +700,16 @@ NEWS</textarea>
                     (payload) => {
                         if (payload && payload.new) {
                             applyOperatorRowToUI(payload.new);
+                        }
+                    }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'live_style2_clips', filter: `operator_code=eq.${activeOperator}` },
+                    () => {
+                        const s2El = document.getElementById('live-sub-style2');
+                        if (s2El && s2El.classList.contains('active')) {
+                            loadStyle2Clips();
                         }
                     }
                 )
@@ -884,22 +766,10 @@ NEWS</textarea>
             updateLiveStatusUI(Boolean(data.is_live), data.live_style || 'style1');
 
             const liveInput1 = document.getElementById('input-live-kick');
-            if (data.twitch_username && liveInput1 && document.activeElement !== liveInput1) {
-                liveInput1.value = data.twitch_username;
-            }
-
-            // Update Style 2 hosts only if user is not currently typing in them
-            const activeEl = document.activeElement;
-            const isEditingS2Hosts = activeEl && (
-                activeEl.id === 'input-s2-host-count' ||
-                (activeEl.closest && activeEl.closest('#s2-hosts-container'))
-            );
-            if (!isEditingS2Hosts) {
-                const hosts = parseStyle2HostsFromRow(data);
-                style2HostValues = hosts.slice();
-                const countEl = document.getElementById('input-s2-host-count');
-                if (countEl) countEl.value = hosts.length;
-                renderStyle2HostInputs(hosts.length);
+            const liveInput2 = document.getElementById('input-live-kick-s2');
+            if (data.twitch_username) {
+                if (liveInput1 && document.activeElement !== liveInput1) liveInput1.value = data.twitch_username;
+                if (liveInput2 && document.activeElement !== liveInput2) liveInput2.value = data.twitch_username;
             }
 
             const prevClipUrl = activeStyle2ClipUrl;
@@ -934,32 +804,36 @@ NEWS</textarea>
             if (!activeOperator) return;
             const { data } = await db
                 .from('operators')
-                .select('is_live, twitch_username, live_style, style2_hosts, style2_clip_url, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
+                .select('is_live, twitch_username, live_style, style2_clip_url, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
                 .eq('code', activeOperator)
                 .maybeSingle();
 
-            if (data) {
-                applyOperatorRowToUI(data);
-            } else {
-                renderStyle2HostInputs(1);
-            }
+            if (data) applyOperatorRowToUI(data);
         }
+
+        // Fallback sync for Live tab in case mobile WebSocket drops
+        setInterval(() => {
+            if (activeOperator && currentTable === 'live_preview') {
+                loadLiveStatus();
+            }
+        }, 4000);
 
         window.setLiveStream = async function(isLive, styleMode = 'style1') {
             if (!activeOperator) return;
+            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
+            const liveInput = document.getElementById(inputId);
+            const rawChannel = liveInput ? extractKickUsername(liveInput.value) : '';
+
+            if (isLive && !rawChannel) {
+                alert("Please enter a Kick username first.");
+                return;
+            }
 
             let updatePayload = { is_live: isLive };
             if (isLive) {
+                updatePayload.twitch_username = rawChannel;
                 updatePayload.live_style = styleMode;
                 if (styleMode === 'style2') {
-                    const hosts = getStyle2HostsArray();
-                    if (hosts.length === 0) {
-                        alert("Please enter at least one Kick username first.");
-                        return;
-                    }
-                    updatePayload.twitch_username = hosts[0];
-                    updatePayload.style2_hosts = JSON.stringify(hosts);
-
                     const frameUrl = (document.getElementById('input-s2-frame-url')?.value || '').trim();
                     const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
 
@@ -985,14 +859,6 @@ NEWS</textarea>
                         updatePayload.style2_show_video = false;
                         updatePayload.style2_focus = 'host_full';
                     }
-                } else {
-                    const liveInput = document.getElementById('input-live-kick');
-                    const rawChannel = liveInput ? extractKickUsername(liveInput.value) : '';
-                    if (!rawChannel) {
-                        alert("Please enter a Kick username first.");
-                        return;
-                    }
-                    updatePayload.twitch_username = rawChannel;
                 }
             }
 
@@ -1006,7 +872,11 @@ NEWS</textarea>
             if (error) {
                 alert("Error updating live streaming status: " + error.message);
             } else {
-                if (isLive) activeInstantUrl = null;
+                if (isLive) {
+                    activeInstantUrl = null;
+                    const otherInput = document.getElementById(styleMode === 'style2' ? 'input-live-kick' : 'input-live-kick-s2');
+                    if (otherInput) otherInput.value = rawChannel;
+                }
                 if (updatedRow) {
                     applyOperatorRowToUI(updatedRow);
                 } else {
@@ -1016,23 +886,14 @@ NEWS</textarea>
             }
         };
 
-        window.loadLivePreview = async function(styleMode = 'style1', hostIndex = 0) {
+        window.loadLivePreview = async function(styleMode = 'style1') {
             const iframeId = styleMode === 'style2' ? 'live-preview-iframe-s2' : 'live-preview-iframe';
+            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
             const liveIframe = document.getElementById(iframeId);
+            const liveInput = document.getElementById(inputId);
             if (!liveIframe || !activeOperator) return;
 
-            let rawChannel = '';
-            if (styleMode === 'style2') {
-                syncStyle2HostValuesFromDOM();
-                rawChannel = (style2HostValues[hostIndex] || '').trim();
-                if (!rawChannel) {
-                    const hosts = getStyle2HostsArray();
-                    rawChannel = hosts[0] || '';
-                }
-            } else {
-                const liveInput = document.getElementById('input-live-kick');
-                rawChannel = liveInput ? liveInput.value.trim() : '';
-            }
+            let rawChannel = liveInput ? liveInput.value.trim() : '';
 
             if (!rawChannel) {
                 const { data: opData, error } = await db
@@ -1046,6 +907,7 @@ NEWS</textarea>
                     return;
                 }
                 rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
+                if (liveInput && rawChannel) liveInput.value = rawChannel;
             }
 
             if (!rawChannel) {
@@ -1116,7 +978,7 @@ NEWS</textarea>
             }
         };
 
-        // Checkbox for Show Video Player (iframe): true -> Split (Hosts stacked + Clips), false -> Hosts Full Frame (side by side)
+        // Checkbox for Show Video Player (iframe): true -> Split (Host + Clips), false -> Host Full Frame
         window.toggleStyle2ShowVideo = async function(isChecked) {
             if (!activeOperator) return;
             let payload = {
@@ -1265,26 +1127,19 @@ NEWS</textarea>
             }
         };
 
-        // Play button in list -> show Hosts stacked by rows + News Clips box (split) and autoplay clip
+        // Play button in list -> show Host box + News Clips box (split) and autoplay clip
         window.playStyle2Clip = async function(safeUrl) {
             if (!activeOperator) return;
             const clipUrl = decodeURIComponent(atob(safeUrl));
-            const hosts = getStyle2HostsArray();
-
-            const payload = {
-                style2_clip_url: clipUrl,
-                style2_clip_at: Date.now(),
-                style2_show_video: true,
-                style2_focus: 'split'
-            };
-            if (hosts.length > 0) {
-                payload.twitch_username = hosts[0];
-                payload.style2_hosts = JSON.stringify(hosts);
-            }
 
             const { data: updatedRow, error } = await db
                 .from('operators')
-                .update(payload)
+                .update({
+                    style2_clip_url: clipUrl,
+                    style2_clip_at: Date.now(),
+                    style2_show_video: true,
+                    style2_focus: 'split'
+                })
                 .eq('code', activeOperator)
                 .select()
                 .maybeSingle();
@@ -1297,7 +1152,7 @@ NEWS</textarea>
                 statusBadge.style.display = 'block';
                 statusBadge.style.backgroundColor = '#28a745';
                 statusBadge.style.color = '#fff';
-                statusBadge.innerText = 'Playing clip in Live Debate + News Clips view!';
+                statusBadge.innerText = 'Playing clip in Host + News Clips split view!';
                 setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
             }
         };
@@ -2245,4 +2100,30 @@ NEWS</textarea>
 
             clearInput('input-url');
             clearInput('input-start', '00:00:00');
-            clearInput('input-duration', '00:00:
+            clearInput('input-duration', '00:00:00');
+            clearInput('input-end', '00:00:00');
+            clearInput('input-name');
+            clearInput('input-text');
+            clearInput('input-category');
+            clearInput('new-promo-url');
+
+            const tpContainer = document.getElementById('test-player-container'); if(tpContainer) tpContainer.style.display = 'none'; 
+            const tPlayer = document.getElementById('test-player'); if(tPlayer) tPlayer.src = ''; 
+            const vPlayer = document.getElementById('test-video-player'); if(vPlayer) { vPlayer.pause(); vPlayer.src = ''; }
+            const liveIframe = document.getElementById('live-preview-iframe'); if(liveIframe) liveIframe.src = '';
+            const liveIframe2 = document.getElementById('live-preview-iframe-s2'); if(liveIframe2) liveIframe2.src = '';
+        }
+        
+        cancelEditBtn.onclick = resetForm;
+        
+        setTimeout(() => {
+            const savedCode = localStorage.getItem('mytv_saved_operator_code');
+            if(savedCode) {
+                const opInputEl = document.getElementById('op-code-input');
+                if (opInputEl) opInputEl.value = savedCode;
+                loginOperator();
+            }
+        }, 100);
+    </script>
+</body>
+</html>
