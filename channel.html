@@ -369,6 +369,7 @@
         let activeStyle2FrameUrl = '';
         let latestOperatorRow = null;
         let isFinishingClip = false;
+        let ytHandshakeTimer = null;
         let currentStyle2HostPct = 1.0;
         let currentStyle2ClipPct = 0;
         let isInstantMode = false;
@@ -495,11 +496,28 @@
             if (clipW > 0) fitIframeToBox(clipW, totalH, clipIframe);
         }
 
+        function startYoutubeClipHandshake(iframeEl) {
+            clearInterval(ytHandshakeTimer);
+            let attempts = 0;
+            ytHandshakeTimer = setInterval(() => {
+                attempts++;
+                if (!iframeEl || !iframeEl.contentWindow || attempts > 15) {
+                    clearInterval(ytHandshakeTimer);
+                    return;
+                }
+                try {
+                    iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'style2-clip' }), '*');
+                    iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+                } catch (e) {}
+            }, 500);
+        }
+
         // Automatically switch to Host Full Frame when News Clip finishes playing
         async function onStyle2ClipEnded() {
             if (isFinishingClip) return;
             if (!isLiveMode || activeLiveStyle !== 'style2') return;
             isFinishingClip = true;
+            clearInterval(ytHandshakeTimer);
 
             if (latestOperatorRow) {
                 latestOperatorRow.style2_show_video = false;
@@ -525,6 +543,9 @@
             if (!event.data || typeof event.data !== 'string') return;
             try {
                 const msg = JSON.parse(event.data);
+                if (msg.event === 'onReady' || msg.event === 'infoDelivery') {
+                    clearInterval(ytHandshakeTimer);
+                }
                 if (msg.event === 'onStateChange' && msg.info === 0) {
                     onStyle2ClipEnded();
                 } else if (msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 0) {
@@ -534,6 +555,7 @@
         });
 
         function clearStyle2Stage() {
+            clearInterval(ytHandshakeTimer);
             const stage = document.getElementById('live-style2-stage');
             const hostIframe = document.getElementById('style2-host-iframe');
             const clipIframe = document.getElementById('style2-clip-iframe');
@@ -583,7 +605,7 @@
             const clipAt = opData.style2_clip_at || 0;
             const rawFocus = opData.style2_focus || 'host_full';
 
-            // Determine display mode: 'clip_full', 'split', or 'host_full'
+            // Display mode: 'clip_full', 'split', or 'host_full'
             let mode = 'host_full';
             if (showVideo && clipUrl) {
                 if (rawFocus === 'clip_full' || rawFocus === 'video') {
@@ -650,8 +672,8 @@
             fitStyle2Media();
             setTimeout(fitStyle2Media, 380);
 
-            // 3. Host Feed (Kick) + Audio Focus
-            const wantHostMuted = (mode !== 'host_full');
+            // 3. Host Feed (Kick) - muted only when hidden in clip_full mode
+            const wantHostMuted = (mode === 'clip_full');
             if (channel && (channel !== activeStyle2HostChannel || wantHostMuted !== activeStyle2HostMuted)) {
                 activeStyle2HostChannel = channel;
                 activeStyle2HostMuted = wantHostMuted;
@@ -661,6 +683,7 @@
             // 4. Video Clip Feed + Audio Focus
             const wantClipMuted = (mode === 'host_full');
             if (mode === 'host_full' || !clipUrl) {
+                clearInterval(ytHandshakeTimer);
                 if (activeStyle2ClipUrl !== '') {
                     clipIframe.src = '';
                     clipIframe.style.display = 'none';
@@ -684,6 +707,7 @@
                 activeStyle2ClipMuted = wantClipMuted;
 
                 if (isDirectVideoFile(clipUrl)) {
+                    clearInterval(ytHandshakeTimer);
                     activeStyle2ClipType = 'html5';
                     clipIframe.src = '';
                     clipIframe.style.display = 'none';
@@ -704,11 +728,11 @@
                     clipVideo.style.display = 'none';
 
                     clipIframe.style.display = 'block';
-                    clipIframe.onload = () => {
-                        try {
-                            clipIframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'style2-clip' }), '*');
-                        } catch(e) {}
-                    };
+                    if (activeStyle2ClipType === 'youtube') {
+                        clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                    } else {
+                        clipIframe.onload = null;
+                    }
                     clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
                 }
             } else if (muteChanged) {
