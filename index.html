@@ -63,7 +63,7 @@
         #master-save-wrapper { width: 100%; margin-top: 5px; margin-bottom: 5px; }
         label { display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; margin-left: 2px; }
         
-        input[type="text"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
+        input[type="text"], input[type="number"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
         textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 44px; }
 
         .action-btn { width: 100%; padding: 14px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size:15px; cursor: pointer; transition: background-color 0.3s ease; }
@@ -217,8 +217,14 @@
 
                 <!-- STYLE 2 -->
                 <div id="live-sub-style2" class="live-sub-group">
-                    <label>Kick Username (Host)</label>
-                    <input type="text" id="input-live-kick-s2" placeholder="Enter Kick username...">
+                    <label>Number of Live Username Inputs</label>
+                    <input type="number" id="input-s2-host-count" min="1" max="8" value="1" oninput="handleStyle2CountChange(this.value)" onchange="handleStyle2CountChange(this.value)">
+
+                    <div id="s2-hosts-inputs-container">
+                        <label>Kick Username 1 (Host)</label>
+                        <input type="text" id="input-live-kick-s2-0" class="s2-host-input" data-index="0" placeholder="Enter Kick username 1...">
+                    </div>
+
                     <div class="live-btn-row" style="margin-bottom: 10px;">
                         <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview('style2')"><i class="fa-solid fa-video"></i> Camera Preview</button>
                         <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview('style2')"><i class="fa-solid fa-tv"></i> Channel Preview</button>
@@ -229,6 +235,7 @@
                     <div class="live-btn-row" style="margin-top: 10px;">
                         <button type="button" id="btn-start-live-s2" class="slim-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true, 'style2')"><i class="fa-solid fa-play"></i> Start Live</button>
                         <button type="button" id="btn-stop-live-s2" class="slim-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false, 'style2')"><i class="fa-solid fa-stop"></i> Stop Live</button>
+                        <button type="button" id="btn-update-hosts-s2" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="saveStyle2HostsOnly(this)"><i class="fa-solid fa-users"></i> Update Hosts</button>
                     </div>
                     <div id="live-status-pill-s2" class="live-status-pill">Live Status: OFF</div>
 
@@ -575,6 +582,7 @@ NEWS</textarea>
         let activeInstantUrl = null;
         let activeStyle2ClipUrl = null;
         let activeStyle2ShowVideo = false;
+        let style2HostsCache = [''];
         let liveRealtimeChannel = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
@@ -687,6 +695,77 @@ NEWS</textarea>
             return null;
         }
 
+        function parseStyle2Hosts(data) {
+            let list = [];
+            if (data && data.style2_hosts) {
+                if (Array.isArray(data.style2_hosts)) {
+                    list = data.style2_hosts.map(x => String(x || '').trim());
+                } else if (typeof data.style2_hosts === 'string') {
+                    try {
+                        const parsed = JSON.parse(data.style2_hosts);
+                        if (Array.isArray(parsed)) list = parsed.map(x => String(x || '').trim());
+                    } catch (e) {}
+                }
+            }
+            if (list.length === 0 && data && data.twitch_username) {
+                list = [String(data.twitch_username).trim()];
+            }
+            return list;
+        }
+
+        function syncCacheFromInputs() {
+            const inputs = document.querySelectorAll('#s2-hosts-inputs-container .s2-host-input');
+            inputs.forEach((inp, idx) => {
+                style2HostsCache[idx] = inp.value;
+            });
+        }
+
+        function renderStyle2HostInputs(countVal, valuesArray = null) {
+            const container = document.getElementById('s2-hosts-inputs-container');
+            if (!container) return;
+
+            syncCacheFromInputs();
+            const count = Math.max(1, Math.min(8, parseInt(countVal) || 1));
+
+            if (Array.isArray(valuesArray)) {
+                style2HostsCache = valuesArray.slice();
+            }
+            while (style2HostsCache.length < count) {
+                style2HostsCache.push('');
+            }
+
+            let html = '';
+            for (let i = 0; i < count; i++) {
+                const labelText = i === 0 ? 'Kick Username 1 (Host)' : `Kick Username ${i + 1}`;
+                const safeVal = (style2HostsCache[i] || '').replace(/"/g, '&quot;');
+                html += `
+                    <label>${labelText}</label>
+                    <input type="text" id="input-live-kick-s2-${i}" class="s2-host-input" data-index="${i}" value="${safeVal}" placeholder="Enter Kick username ${i + 1}..." oninput="style2HostsCache[${i}] = this.value">
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        window.handleStyle2CountChange = function(val) {
+            const parsed = parseInt(val);
+            if (isNaN(parsed) || parsed < 1) return;
+            renderStyle2HostInputs(parsed);
+        };
+
+        function getStyle2HostsFromDOM() {
+            syncCacheFromInputs();
+            const countInput = document.getElementById('input-s2-host-count');
+            const count = Math.max(1, Math.min(8, parseInt(countInput?.value) || 1));
+            const rawList = [];
+            for (let i = 0; i < count; i++) {
+                const el = document.getElementById(`input-live-kick-s2-${i}`);
+                const cleaned = extractKickUsername(el ? el.value : '');
+                rawList.push(cleaned);
+            }
+            const nonEmpty = rawList.filter(Boolean);
+            return { count, rawList, nonEmpty };
+        }
+
         function setupOperatorRealtime() {
             if (!activeOperator) return;
             if (liveRealtimeChannel) {
@@ -766,10 +845,19 @@ NEWS</textarea>
             updateLiveStatusUI(Boolean(data.is_live), data.live_style || 'style1');
 
             const liveInput1 = document.getElementById('input-live-kick');
-            const liveInput2 = document.getElementById('input-live-kick-s2');
-            if (data.twitch_username) {
-                if (liveInput1 && document.activeElement !== liveInput1) liveInput1.value = data.twitch_username;
-                if (liveInput2 && document.activeElement !== liveInput2) liveInput2.value = data.twitch_username;
+            if (data.twitch_username && liveInput1 && document.activeElement !== liveInput1) {
+                liveInput1.value = data.twitch_username;
+            }
+
+            // Sync Style 2 host count & host boxes if user is not currently typing in them
+            const activeEl = document.activeElement;
+            const isEditingS2Hosts = activeEl && (activeEl.id === 'input-s2-host-count' || activeEl.classList.contains('s2-host-input'));
+            if (!isEditingS2Hosts) {
+                const parsedHosts = parseStyle2Hosts(data);
+                const savedCount = Math.max(1, Math.min(8, parseInt(data.style2_host_count) || parsedHosts.length || 1));
+                const countInput = document.getElementById('input-s2-host-count');
+                if (countInput) countInput.value = savedCount;
+                renderStyle2HostInputs(savedCount, parsedHosts);
             }
 
             const prevClipUrl = activeStyle2ClipUrl;
@@ -804,36 +892,77 @@ NEWS</textarea>
             if (!activeOperator) return;
             const { data } = await db
                 .from('operators')
-                .select('is_live, twitch_username, live_style, style2_clip_url, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
+                .select('is_live, twitch_username, live_style, style2_host_count, style2_hosts, style2_clip_url, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
                 .eq('code', activeOperator)
                 .maybeSingle();
 
             if (data) applyOperatorRowToUI(data);
         }
 
-        // Fallback sync for Live tab in case mobile WebSocket drops
         setInterval(() => {
             if (activeOperator && currentTable === 'live_preview') {
                 loadLiveStatus();
             }
         }, 4000);
 
-        window.setLiveStream = async function(isLive, styleMode = 'style1') {
+        window.saveStyle2HostsOnly = async function(btnEl) {
             if (!activeOperator) return;
-            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
-            const liveInput = document.getElementById(inputId);
-            const rawChannel = liveInput ? extractKickUsername(liveInput.value) : '';
-
-            if (isLive && !rawChannel) {
-                alert("Please enter a Kick username first.");
+            const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
+            if (nonEmpty.length === 0) {
+                alert("Please enter at least one Kick username.");
                 return;
             }
 
+            const { data: updatedRow, error } = await db
+                .from('operators')
+                .update({
+                    twitch_username: nonEmpty[0],
+                    style2_host_count: count,
+                    style2_hosts: rawList
+                })
+                .eq('code', activeOperator)
+                .select()
+                .maybeSingle();
+
+            if (error) {
+                alert("Error updating hosts: " + error.message);
+            } else {
+                const liveInput1 = document.getElementById('input-live-kick');
+                if (liveInput1) liveInput1.value = nonEmpty[0];
+                if (updatedRow) applyOperatorRowToUI(updatedRow);
+                if (btnEl) {
+                    const origHtml = btnEl.innerHTML;
+                    const origBg = btnEl.style.backgroundColor;
+                    btnEl.style.backgroundColor = '#28a745';
+                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Updated!';
+                    setTimeout(() => {
+                        btnEl.style.backgroundColor = origBg;
+                        btnEl.innerHTML = origHtml;
+                    }, 1600);
+                }
+            }
+        };
+
+        window.setLiveStream = async function(isLive, styleMode = 'style1') {
+            if (!activeOperator) return;
+
             let updatePayload = { is_live: isLive };
+            let primaryChannel = '';
+
             if (isLive) {
-                updatePayload.twitch_username = rawChannel;
                 updatePayload.live_style = styleMode;
+
                 if (styleMode === 'style2') {
+                    const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
+                    if (nonEmpty.length === 0) {
+                        alert("Please enter at least one Kick username first.");
+                        return;
+                    }
+                    primaryChannel = nonEmpty[0];
+                    updatePayload.twitch_username = primaryChannel;
+                    updatePayload.style2_host_count = count;
+                    updatePayload.style2_hosts = rawList;
+
                     const frameUrl = (document.getElementById('input-s2-frame-url')?.value || '').trim();
                     const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
 
@@ -859,6 +988,14 @@ NEWS</textarea>
                         updatePayload.style2_show_video = false;
                         updatePayload.style2_focus = 'host_full';
                     }
+                } else {
+                    const liveInput = document.getElementById('input-live-kick');
+                    primaryChannel = liveInput ? extractKickUsername(liveInput.value) : '';
+                    if (!primaryChannel) {
+                        alert("Please enter a Kick username first.");
+                        return;
+                    }
+                    updatePayload.twitch_username = primaryChannel;
                 }
             }
 
@@ -874,8 +1011,8 @@ NEWS</textarea>
             } else {
                 if (isLive) {
                     activeInstantUrl = null;
-                    const otherInput = document.getElementById(styleMode === 'style2' ? 'input-live-kick' : 'input-live-kick-s2');
-                    if (otherInput) otherInput.value = rawChannel;
+                    const liveInput1 = document.getElementById('input-live-kick');
+                    if (liveInput1 && primaryChannel) liveInput1.value = primaryChannel;
                 }
                 if (updatedRow) {
                     applyOperatorRowToUI(updatedRow);
@@ -888,12 +1025,17 @@ NEWS</textarea>
 
         window.loadLivePreview = async function(styleMode = 'style1') {
             const iframeId = styleMode === 'style2' ? 'live-preview-iframe-s2' : 'live-preview-iframe';
-            const inputId = styleMode === 'style2' ? 'input-live-kick-s2' : 'input-live-kick';
             const liveIframe = document.getElementById(iframeId);
-            const liveInput = document.getElementById(inputId);
             if (!liveIframe || !activeOperator) return;
 
-            let rawChannel = liveInput ? liveInput.value.trim() : '';
+            let rawChannel = '';
+            if (styleMode === 'style2') {
+                const { nonEmpty } = getStyle2HostsFromDOM();
+                rawChannel = nonEmpty[0] || '';
+            } else {
+                const liveInput = document.getElementById('input-live-kick');
+                rawChannel = liveInput ? liveInput.value.trim() : '';
+            }
 
             if (!rawChannel) {
                 const { data: opData, error } = await db
@@ -907,7 +1049,6 @@ NEWS</textarea>
                     return;
                 }
                 rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
-                if (liveInput && rawChannel) liveInput.value = rawChannel;
             }
 
             if (!rawChannel) {
@@ -978,7 +1119,7 @@ NEWS</textarea>
             }
         };
 
-        // Checkbox for Show Video Player (iframe): true -> Split (Host + Clips), false -> Host Full Frame
+        // Checkbox for Show Video Player (iframe): true -> Split (Hosts + Clips), false -> Hosts Full Frame
         window.toggleStyle2ShowVideo = async function(isChecked) {
             if (!activeOperator) return;
             let payload = {
@@ -1127,7 +1268,7 @@ NEWS</textarea>
             }
         };
 
-        // Play button in list -> show Host box + News Clips box (split) and autoplay clip
+        // Play button in list -> show Stacked Hosts + News Clips box (split) and autoplay clip
         window.playStyle2Clip = async function(safeUrl) {
             if (!activeOperator) return;
             const clipUrl = decodeURIComponent(atob(safeUrl));
@@ -1152,7 +1293,7 @@ NEWS</textarea>
                 statusBadge.style.display = 'block';
                 statusBadge.style.backgroundColor = '#28a745';
                 statusBadge.style.color = '#fff';
-                statusBadge.innerText = 'Playing clip in Host + News Clips split view!';
+                statusBadge.innerText = 'Playing clip in Live Debate + News Clips split view!';
                 setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
             }
         };
