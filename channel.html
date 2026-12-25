@@ -16,6 +16,8 @@
             --accent-color: transparent;
             --text-light: #ffffff;
             --font-main: 'Roboto', sans-serif;
+            --style2-border-color: #ffd700;
+            --style2-border-glow: rgba(255, 215, 0, 0.35);
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,6 +26,10 @@
             background-color: var(--primary-bg); width: 100vw; height: 100vh; 
             display: flex; justify-content: center; align-items: center;
             font-family: var(--font-main); overflow: hidden !important; touch-action: none; 
+        }
+
+        main, main *, iframe, video, img {
+            pointer-events: none !important;
         }
 
         main { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
@@ -37,7 +43,7 @@
         }
 
         .player-wrapper > iframe {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none !important;
         }
 
         /* LIVE STYLE 2 NEWS STAGE (BACKGROUND FRAME -> IFRAMES -> LOGOS/TICKERS) */
@@ -61,7 +67,7 @@
             width: 100%;
             height: 100%;
             z-index: 1;
-            pointer-events: none;
+            pointer-events: none !important;
             display: none;
         }
 
@@ -74,7 +80,7 @@
             height: 100%;
             object-fit: fill;
             display: none;
-            pointer-events: none;
+            pointer-events: none !important;
         }
 
         .style2-split-area {
@@ -113,7 +119,7 @@
             background: transparent;
             border: none !important;
             box-shadow: none !important;
-            pointer-events: none;
+            pointer-events: none !important;
             z-index: 2;
             opacity: 1;
             transition: opacity 0.35s ease;
@@ -121,7 +127,7 @@
 
         #style2-host-box.host-box-hidden {
             opacity: 0;
-            pointer-events: none;
+            pointer-events: none !important;
         }
 
         .style2-hosts-grid {
@@ -140,7 +146,7 @@
             background: #000000;
             overflow: hidden;
             border: none;
-            pointer-events: none;
+            pointer-events: none !important;
             z-index: 2;
             transition:
                 left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -148,7 +154,8 @@
                 width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
                 height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
                 opacity 0.35s ease,
-                border-color 0.35s ease;
+                border-color 0.35s ease,
+                box-shadow 0.35s ease;
         }
 
         /* Individual 16:9 Clip Player Box */
@@ -157,7 +164,7 @@
             background: #000000;
             overflow: hidden;
             border: none;
-            pointer-events: none;
+            pointer-events: none !important;
             z-index: 3;
             transition:
                 left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -165,34 +172,43 @@
                 width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
                 height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
                 opacity 0.35s ease,
-                border-color 0.35s ease;
+                border-color 0.35s ease,
+                box-shadow 0.35s ease;
         }
 
-        /* Yellow borders appear only when Show Frame Overlay is checked */
-        .style2-split-area.show-frame-borders .host-slot,
-        .style2-split-area.show-frame-borders #style2-clip-box {
-            border: clamp(1px, 0.16vw, 3px) solid #ffd700;
+        /* Box borders controlled independently via style2_show_border & style2_border_color */
+        .style2-split-area.show-box-borders .host-slot,
+        .style2-split-area.show-box-borders #style2-clip-box {
+            border: clamp(1px, 0.16vw, 3px) solid var(--style2-border-color, #ffd700);
         }
 
-        .style2-split-area.show-frame-borders .host-slot.focused {
-            border-color: #ffea00;
-            box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+        .style2-split-area.show-box-borders .host-slot.focused {
+            border-color: var(--style2-border-color, #ffd700);
+            box-shadow: 0 0 12px var(--style2-border-glow, rgba(255, 215, 0, 0.35));
             z-index: 3;
         }
 
-        .style2-split-area.show-frame-borders #style2-clip-box.focused {
-            border-color: #ffea00;
-            box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+        .style2-split-area.show-box-borders #style2-clip-box.focused {
+            border-color: var(--style2-border-color, #ffd700);
+            box-shadow: 0 0 12px var(--style2-border-glow, rgba(255, 215, 0, 0.35));
             z-index: 4;
         }
 
         .host-slot.slot-hidden,
-        .style2-split-area.show-frame-borders .host-slot.slot-hidden,
-        #style2-clip-box.pane-hidden,
-        .style2-split-area.show-frame-borders #style2-clip-box.pane-hidden {
+        .style2-split-area.show-box-borders .host-slot.slot-hidden {
             border: none !important;
             box-shadow: none !important;
             opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Hidden clip box stays mounted behind live hosts so the next clip preloads ready to play */
+        #style2-clip-box.pane-hidden,
+        .style2-split-area.show-box-borders #style2-clip-box.pane-hidden {
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            z-index: 1 !important;
             pointer-events: none !important;
         }
 
@@ -203,7 +219,7 @@
             left: 50%;
             transform: translate(-50%, -50%);
             border: none;
-            pointer-events: none;
+            pointer-events: none !important;
         }
 
         #style2-clip-box > video {
@@ -215,7 +231,7 @@
             border: none;
             object-fit: cover;
             background: #000000;
-            pointer-events: none;
+            pointer-events: none !important;
         }
 
         #overlay-scaler {
@@ -225,7 +241,7 @@
             width: 1920px;
             height: 1080px;
             transform-origin: top left;
-            pointer-events: none;
+            pointer-events: none !important;
             z-index: 10;
         }
 
@@ -438,12 +454,22 @@
         let activeStyle2ClipUrl = '';
         let activeStyle2ClipAt = null;
         let activeStyle2ClipType = '';
-        let activeStyle2ClipMuted = null;
+        let activeStyle2ClipState = '';
         let activeStyle2FrameUrl = '';
+        let activeStyle2BorderColor = '';
         let latestOperatorRow = null;
+        let lastStyle2LayoutSig = '';
         let isFinishingClip = false;
+        let finishedClipAtGuard = 0;
+        let clipEndSeq = 0;
         let ytHandshakeTimer = null;
+        let ytPlayFallbackTimer = null;
+        let ytClipReady = false;
+        let ytClipHasStarted = false;
+        let ytClipState = null;
+        let ytPendingPlay = false;
         let smoothFitRaf = null;
+        const lastIframeSizes = new WeakMap();
         let isInstantMode = false;
         let lastInstantPlayAt = null;
         const playerWrapper = document.querySelector('.player-wrapper');
@@ -452,6 +478,19 @@
         let currentVideoIndex = -1; let syncIndex = 0; let syncInterval = null; let imageSlideIndex = 0; let imageSliderInterval = null;
         let breakTimeout1, breakTimeout2; 
         let aptsCurrentIndex = 0; let aptsTickerTimeout = null;
+
+        function normalizeHexColor(val, fallback = '#ffd700') {
+            const raw = String(val || '').trim().toLowerCase();
+            return /^#[0-9a-f]{6}$/.test(raw) ? raw : fallback;
+        }
+
+        function hexToRgba(hex, alpha = 0.35) {
+            const clean = normalizeHexColor(hex, '#ffd700').slice(1);
+            const r = parseInt(clean.slice(0, 2), 16);
+            const g = parseInt(clean.slice(2, 4), 16);
+            const b = parseInt(clean.slice(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
 
         function secToTwitchTime(s) {
             const total = Math.max(0, Math.floor(s));
@@ -514,7 +553,7 @@
             return Array.from(parents).map(p => `parent=${encodeURIComponent(p)}`).join('&');
         }
 
-        function buildEmbedUrl(videoUrl, offsetSeconds = 0, isMuted = false) {
+        function buildEmbedUrl(videoUrl, offsetSeconds = 0, isMuted = false, autoplay = true) {
             let fullUrl = videoUrl;
             let videoId = null; let playlistId = null; let twitchVideoId = null; let kickChannel = null;
             try {
@@ -535,18 +574,26 @@
                 }
             } catch(e){}
 
+            const ap = autoplay ? 1 : 0;
+            const apBool = autoplay ? 'true' : 'false';
+            const muteFlag = isMuted ? 1 : 0;
+            const muteBool = isMuted ? 'true' : 'false';
+            const originParam = (window.location.origin && window.location.origin !== 'null')
+                ? `&origin=${encodeURIComponent(window.location.origin)}`
+                : '';
+
             if (kickChannel) {
-                fullUrl = `https://player.kick.com/${encodeURIComponent(kickChannel)}?autoplay=true&muted=${isMuted ? 'true' : 'false'}`;
+                fullUrl = `https://player.kick.com/${encodeURIComponent(kickChannel)}?autoplay=${apBool}&muted=${muteBool}`;
             } else if (twitchVideoId) {
-                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=true&muted=${isMuted ? 'true' : 'false'}&time=${secToTwitchTime(offsetSeconds)}`;
+                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=${apBool}&muted=${muteBool}&time=${secToTwitchTime(offsetSeconds)}`;
             } else if (playlistId && !videoId) {
-                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${originParam}&mute=${muteFlag}&start=${Math.floor(offsetSeconds)}`;
             } else if (videoId) {
-                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&mute=${isMuted ? 1 : 0}&start=${Math.floor(offsetSeconds)}`;
+                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${originParam}&mute=${muteFlag}&start=${Math.floor(offsetSeconds)}`;
                 if(playlistId) fullUrl += `&list=${playlistId}`;
             } else {
                 const sep = videoUrl.includes('?') ? '&' : '?';
-                fullUrl += `${sep}autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
+                fullUrl += `${sep}autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
             }
             return fullUrl;
         }
@@ -559,7 +606,7 @@
             return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
-        /* Fit 16:9 stream cleanly inside any box (covers 4:3 live boxes & fills 16:9 box with no black bars) */
+        /* Fit 16:9 stream cleanly inside any box without redundant layout writes */
         function fitIframeToBox(boxW, boxH, iframeEl) {
             if (!iframeEl || boxW <= 0 || boxH <= 0) return;
             const ratio = 16 / 9;
@@ -571,8 +618,14 @@
                 h = boxH;
                 w = boxH * ratio;
             }
-            iframeEl.style.width = Math.ceil(w * 1.02) + 'px';
-            iframeEl.style.height = Math.ceil(h * 1.02) + 'px';
+            const nextW = Math.ceil(w * 1.02);
+            const nextH = Math.ceil(h * 1.02);
+            const prev = lastIframeSizes.get(iframeEl);
+            if (!prev || Math.abs(prev.w - nextW) >= 1 || Math.abs(prev.h - nextH) >= 1) {
+                lastIframeSizes.set(iframeEl, { w: nextW, h: nextH });
+                iframeEl.style.width = nextW + 'px';
+                iframeEl.style.height = nextH + 'px';
+            }
         }
 
         function fitStyle2InnerMedia() {
@@ -613,6 +666,8 @@
         /* ----- TV NEWS DEBATE GEOMETRY ENGINE (1 HOST FULL 16:9, MULTI-HOST 4:3, CLIP 16:9) ----- */
         function getStyle2StageMetrics(opData) {
             const showFrame = opData.style2_show_frame !== false;
+            const showBorder = opData.style2_show_border !== false;
+            const borderColor = normalizeHexColor(opData.style2_border_color, '#ffd700');
             const frameUrl = (opData.style2_frame_url || '').trim();
             const hasActiveFrame = showFrame && frameUrl !== '';
             const pw = (playerWrapper && playerWrapper.clientWidth > 0) ? playerWrapper.clientWidth : 1920;
@@ -620,7 +675,7 @@
             // Use exact CSS inset percentages so layouts never lag behind CSS transitions
             const W = hasActiveFrame ? pw * (1 - 0.014 - 0.014) : pw;
             const H = hasActiveFrame ? ph * (1 - 0.14 - 0.168) : ph;
-            return { W, H, hasActiveFrame, showFrame };
+            return { W, H, hasActiveFrame, showFrame, showBorder, borderColor };
         }
 
         function getStyle2Mode(opData) {
@@ -794,7 +849,6 @@
             const y0 = (H - m.totalH) / 2;
             const hostRects = [];
 
-            // Left column (stacked 4:3, vertically centered beside clip)
             if (leftCount > 0) {
                 const leftColH = leftCount * m.sh + (leftCount - 1) * gap;
                 const leftY0 = y0 + (m.clipH - leftColH) / 2;
@@ -803,11 +857,9 @@
                 }
             }
 
-            // Center / Right 16:9 clip player
             const clipX = xTop + (leftCount > 0 ? m.sw + gap : 0);
             const clipRect = { x: clipX, y: y0, w: m.clipW, h: m.clipH };
 
-            // Right column (stacked 4:3, vertically centered beside clip)
             if (rightCount > 0) {
                 const rightX = clipX + m.clipW + gap;
                 const rightColH = rightCount * m.sh + (rightCount - 1) * gap;
@@ -817,7 +869,6 @@
                 }
             }
 
-            // Bottom row (centered horizontal strip of 4:3 boxes on news-desk wrap layouts)
             if (bottomCount > 0) {
                 const botX0 = (W - m.botW) / 2;
                 const botY = y0 + m.clipH + gap;
@@ -851,9 +902,14 @@
 
             if (mode === 'clip_full') {
                 hostBox.classList.add('host-box-hidden');
-                slots.forEach(slot => {
+                // Hold live host boxes at non-zero dimensions behind opacity:0 so WebViews keep streams alive
+                const holdRects = computeHostFullRects(count, W, H, gap);
+                slots.forEach((slot, i) => {
                     slot.classList.add('slot-hidden');
                     slot.classList.remove('focused');
+                    if ((instant || !slot.style.width) && holdRects[i]) {
+                        applyBoxRect(slot, holdRects[i]);
+                    }
                 });
 
                 const clipRect = computeClipFullRect(W, H);
@@ -880,7 +936,7 @@
                     if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
                 });
 
-                // Keep hidden clip centered at 16:9 so opening a clip fades in cleanly without flying from (0,0)
+                // Keep hidden clip centered at 16:9 behind hosts so next clip preloads ready to play
                 applyBoxRect(clipBox, computeClipFullRect(W, H));
                 clipBox.classList.add('pane-hidden');
                 clipBox.classList.remove('focused');
@@ -897,7 +953,7 @@
             let attempts = 0;
             ytHandshakeTimer = setInterval(() => {
                 attempts++;
-                if (!iframeEl || !iframeEl.contentWindow || attempts > 15) {
+                if (!iframeEl || !iframeEl.contentWindow || attempts > 20) {
                     clearInterval(ytHandshakeTimer);
                     return;
                 }
@@ -905,68 +961,195 @@
                     iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'style2-clip' }), '*');
                     iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
                 } catch (e) {}
-            }, 500);
+            }, 400);
         }
 
-        // Automatically switch to Host Full Frame when News Clip finishes playing
-        async function onStyle2ClipEnded() {
-            if (isFinishingClip || !isLiveMode) return;
-            isFinishingClip = true;
-            clearInterval(ytHandshakeTimer);
+        function triggerYoutubePlay(iframeEl) {
+            if (!iframeEl || !iframeEl.contentWindow) return;
+            try {
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [0, true] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+            } catch (e) {}
+        }
 
+        function resetStyle2ClipElement() {
+            clearInterval(ytHandshakeTimer);
+            clearTimeout(ytPlayFallbackTimer);
+            ytClipReady = false;
+            ytClipHasStarted = false;
+            ytClipState = null;
+            ytPendingPlay = false;
+
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            if (clipIframe) {
+                clipIframe.onload = null;
+                lastIframeSizes.delete(clipIframe);
+                clipIframe.src = '';
+                clipIframe.style.display = 'none';
+            }
+            if (clipVideo) {
+                clipVideo.onended = null;
+                try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
+                clipVideo.style.display = 'none';
+            }
+
+            activeStyle2ClipUrl = '';
+            activeStyle2ClipAt = null;
+            activeStyle2ClipType = '';
+            activeStyle2ClipState = '';
+        }
+
+        async function fetchNextStyle2ClipUrl(finishedUrl) {
+            try {
+                const { data: clips, error } = await db
+                    .from('live_style2_clips')
+                    .select('id, url')
+                    .eq('operator_code', OPERATOR_CODE)
+                    .order('id', { ascending: true });
+
+                if (error || !clips || clips.length === 0) return '';
+
+                const target = (finishedUrl || '').trim();
+                const currentIdx = clips.findIndex(c => (c.url || '').trim() === target);
+                if (currentIdx === -1) {
+                    return (clips[0].url || '').trim();
+                }
+                const nextIdx = (currentIdx + 1) % clips.length;
+                return (clips[nextIdx].url || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // Automatically switch to Host Full and auto-load the next news clip ready to play
+        async function onStyle2ClipEnded() {
+            if (isFinishingClip || !isLiveMode || activeStyle2ClipState !== 'playing') return;
+            isFinishingClip = true;
+            const mySeq = ++clipEndSeq;
+
+            const finishedClipUrl = activeStyle2ClipUrl;
+            const finishedClipAt = activeStyle2ClipAt || 0;
+            finishedClipAtGuard = finishedClipAt;
+
+            // Stop finished clip immediately and return stage to live host(s)
+            resetStyle2ClipElement();
             if (latestOperatorRow) {
                 latestOperatorRow.style2_show_video = false;
                 latestOperatorRow.style2_focus = 'host_full';
+                latestOperatorRow.style2_clip_url = '';
                 applyStyle2Stage(latestOperatorRow);
             }
 
             try {
-                await db
+                const nextClipUrl = await fetchNextStyle2ClipUrl(finishedClipUrl);
+                if (!isLiveMode || clipEndSeq !== mySeq) return;
+
+                const updatePayload = {
+                    style2_show_video: false,
+                    style2_focus: 'host_full'
+                };
+                if (nextClipUrl) {
+                    updatePayload.style2_clip_url = nextClipUrl;
+                    updatePayload.style2_clip_at = Date.now();
+                }
+
+                const { data: updatedRow } = await db
                     .from('operators')
-                    .update({
-                        style2_show_video: false,
-                        style2_focus: 'host_full'
-                    })
-                    .eq('code', OPERATOR_CODE);
+                    .update(updatePayload)
+                    .eq('code', OPERATOR_CODE)
+                    .select()
+                    .maybeSingle();
+
+                if (isLiveMode && clipEndSeq === mySeq) {
+                    const rowToApply = updatedRow
+                        ? Object.assign({}, latestOperatorRow || {}, updatedRow)
+                        : Object.assign({}, latestOperatorRow || {}, updatePayload);
+                    finishedClipAtGuard = 0;
+                    isFinishingClip = false;
+                    applyStyle2Stage(rowToApply);
+                    return;
+                }
             } catch (e) {}
 
-            setTimeout(() => { isFinishingClip = false; }, 1000);
+            setTimeout(() => {
+                if (clipEndSeq === mySeq) {
+                    finishedClipAtGuard = 0;
+                    isFinishingClip = false;
+                }
+            }, 1000);
         }
 
-        // Listen for YouTube IFrame player state changes (0 = ENDED)
+        // Listen for YouTube IFrame player state changes from the Style 2 clip player
         window.addEventListener('message', (event) => {
             if (!event.data || typeof event.data !== 'string') return;
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            if (!clipIframe || !clipIframe.contentWindow || event.source !== clipIframe.contentWindow) return;
             try {
                 const msg = JSON.parse(event.data);
-                if (msg.event === 'onReady' || msg.event === 'infoDelivery') {
+                if (msg.event === 'onReady') {
+                    ytClipReady = true;
                     clearInterval(ytHandshakeTimer);
-                }
-                if (msg.event === 'onStateChange' && msg.info === 0) {
-                    onStyle2ClipEnded();
-                } else if (msg.event === 'infoDelivery' && msg.info && msg.info.playerState === 0) {
-                    onStyle2ClipEnded();
+                    if (activeStyle2ClipState === 'playing' && ytPendingPlay) {
+                        triggerYoutubePlay(clipIframe);
+                    }
+                } else if (msg.event === 'infoDelivery') {
+                    ytClipReady = true;
+                    clearInterval(ytHandshakeTimer);
+                    if (msg.info && msg.info.playerState !== undefined) {
+                        ytClipState = msg.info.playerState;
+                        if (msg.info.playerState === 1 || msg.info.playerState === 3) {
+                            ytClipHasStarted = true;
+                            ytPendingPlay = false;
+                            clearTimeout(ytPlayFallbackTimer);
+                        } else if (msg.info.playerState === 0 && activeStyle2ClipState === 'playing') {
+                            onStyle2ClipEnded();
+                        }
+                    }
+                } else if (msg.event === 'onStateChange') {
+                    ytClipState = msg.info;
+                    if (msg.info === 1 || msg.info === 3) {
+                        ytClipHasStarted = true;
+                        ytPendingPlay = false;
+                        clearTimeout(ytPlayFallbackTimer);
+                    } else if (msg.info === 0 && activeStyle2ClipState === 'playing') {
+                        onStyle2ClipEnded();
+                    }
                 }
             } catch (e) {}
         });
 
         function clearStyle2Stage() {
-            clearInterval(ytHandshakeTimer);
+            clipEndSeq++;
+            isFinishingClip = false;
+            finishedClipAtGuard = 0;
             if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
+
             const stage = document.getElementById('live-style2-stage');
             const splitArea = document.getElementById('style2-split-area');
             const hostBox = document.getElementById('style2-host-box');
             const hostsGrid = document.getElementById('style2-hosts-grid');
             const clipBox = document.getElementById('style2-clip-box');
-            const clipIframe = document.getElementById('style2-clip-iframe');
-            const clipVideo = document.getElementById('style2-clip-video');
             const frameOverlay = document.getElementById('style2-frame-overlay');
             const frameImg = document.getElementById('style2-frame-img');
             const frameVid = document.getElementById('style2-frame-vid');
 
             if (stage) stage.style.display = 'none';
-            if (splitArea) splitArea.classList.remove('show-frame-borders', 'no-frame-pad', 'no-transition');
+            if (splitArea) {
+                splitArea.classList.remove('show-box-borders', 'no-frame-pad', 'no-transition');
+                splitArea.style.removeProperty('--style2-border-color');
+                splitArea.style.removeProperty('--style2-border-glow');
+            }
             if (hostBox) hostBox.classList.remove('host-box-hidden');
-            if (hostsGrid) hostsGrid.innerHTML = '';
+            if (hostsGrid) {
+                Array.from(hostsGrid.querySelectorAll('iframe')).forEach(ifr => {
+                    lastIframeSizes.delete(ifr);
+                    ifr.src = '';
+                });
+                hostsGrid.innerHTML = '';
+            }
             if (clipBox) {
                 clipBox.classList.add('pane-hidden');
                 clipBox.classList.remove('focused');
@@ -975,25 +1158,18 @@
                 clipBox.style.width = '';
                 clipBox.style.height = '';
             }
-            if (clipIframe) { clipIframe.src = ''; clipIframe.style.display = 'none'; }
-            if (clipVideo) {
-                clipVideo.onended = null;
-                try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
-                clipVideo.style.display = 'none';
-            }
+            resetStyle2ClipElement();
             if (frameOverlay) frameOverlay.style.display = 'none';
             applyMediaLayer(null, frameImg, frameVid);
 
             activeStyle2HostSlots = [];
-            activeStyle2ClipUrl = '';
-            activeStyle2ClipAt = null;
-            activeStyle2ClipType = '';
-            activeStyle2ClipMuted = null;
             activeStyle2FrameUrl = '';
+            activeStyle2BorderColor = '';
             latestOperatorRow = null;
+            lastStyle2LayoutSig = '';
         }
 
-        function syncStyle2HostSlots(channels, wantHostMuted) {
+        function syncStyle2HostSlots(channels) {
             const hostsGrid = document.getElementById('style2-hosts-grid');
             if (!hostsGrid) return false;
 
@@ -1003,7 +1179,10 @@
             while (hostsGrid.children.length > count) {
                 const last = hostsGrid.lastElementChild;
                 const ifr = last.querySelector('iframe');
-                if (ifr) ifr.src = '';
+                if (ifr) {
+                    lastIframeSizes.delete(ifr);
+                    ifr.src = '';
+                }
                 hostsGrid.removeChild(last);
             }
             activeStyle2HostSlots.length = count;
@@ -1018,26 +1197,135 @@
                 hostsGrid.appendChild(slot);
             }
 
+            // Hold existing Kick live feeds across all size/mode transitions; only load when username changes
             for (let i = 0; i < count; i++) {
                 const ch = channels[i];
+                const chKey = ch.toLowerCase();
                 const prev = activeStyle2HostSlots[i];
                 const slot = hostsGrid.children[i];
                 const ifr = slot.querySelector('iframe');
-                if (!prev || prev.channel !== ch || prev.muted !== wantHostMuted) {
-                    activeStyle2HostSlots[i] = { channel: ch, muted: wantHostMuted };
-                    ifr.src = `https://player.kick.com/${encodeURIComponent(ch)}?autoplay=true&muted=${wantHostMuted ? 'true' : 'false'}`;
+                if (!prev || prev.channelKey !== chKey) {
+                    activeStyle2HostSlots[i] = { channel: ch, channelKey: chKey };
+                    ifr.src = `https://player.kick.com/${encodeURIComponent(ch)}?autoplay=true&muted=false`;
                 }
             }
 
             return prevCount === 0;
         }
 
+        function syncStyle2ClipFeed(clipUrl, clipAt, mode) {
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            if (!clipIframe || !clipVideo) return;
+
+            if (!clipUrl) {
+                if (activeStyle2ClipUrl !== '') resetStyle2ClipElement();
+                return;
+            }
+
+            // In host_full mode, preload the next clip muted & paused so it is ready to play instantly
+            if (mode === 'host_full') {
+                if (clipUrl !== activeStyle2ClipUrl || clipAt !== activeStyle2ClipAt || activeStyle2ClipState !== 'preloaded') {
+                    resetStyle2ClipElement();
+                    activeStyle2ClipUrl = clipUrl;
+                    activeStyle2ClipAt = clipAt;
+                    activeStyle2ClipState = 'preloaded';
+
+                    if (isDirectVideoFile(clipUrl)) {
+                        activeStyle2ClipType = 'html5';
+                        clipVideo.style.display = 'block';
+                        clipVideo.preload = 'auto';
+                        clipVideo.loop = false;
+                        clipVideo.muted = true;
+                        clipVideo.onended = null;
+                        clipVideo.src = clipUrl;
+                        clipVideo.load();
+                        try { clipVideo.pause(); } catch(e) {}
+                    } else if (isYoutubeLink(clipUrl)) {
+                        activeStyle2ClipType = 'youtube';
+                        clipIframe.style.display = 'block';
+                        clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                        clipIframe.src = buildEmbedUrl(clipUrl, 0, true, false);
+                    } else {
+                        activeStyle2ClipType = 'iframe';
+                        clipIframe.style.display = 'block';
+                        clipIframe.onload = null;
+                        clipIframe.src = buildEmbedUrl(clipUrl, 0, true, false);
+                    }
+                    fitStyle2InnerMedia();
+                }
+                return;
+            }
+
+            // Playing mode (split or clip_full): promote preloaded clip or load fresh
+            const isPreloadedSame = (clipUrl === activeStyle2ClipUrl && clipAt === activeStyle2ClipAt && activeStyle2ClipState === 'preloaded');
+            if (isPreloadedSame) {
+                activeStyle2ClipState = 'playing';
+                if (activeStyle2ClipType === 'html5') {
+                    clipVideo.onended = () => { onStyle2ClipEnded(); };
+                    clipVideo.muted = false;
+                    try { clipVideo.currentTime = 0; } catch(e) {}
+                    clipVideo.play().catch(() => {
+                        clipVideo.muted = true;
+                        clipVideo.play().catch(() => {});
+                    });
+                } else if (activeStyle2ClipType === 'youtube') {
+                    ytPendingPlay = true;
+                    ytClipHasStarted = false;
+                    startYoutubeClipHandshake(clipIframe);
+                    if (ytClipReady) triggerYoutubePlay(clipIframe);
+                    clearTimeout(ytPlayFallbackTimer);
+                    ytPlayFallbackTimer = setTimeout(() => {
+                        if (activeStyle2ClipState === 'playing' && activeStyle2ClipUrl === clipUrl && !ytClipHasStarted && ytClipState !== 1 && ytClipState !== 3) {
+                            ytPendingPlay = false;
+                            clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                            clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                        }
+                    }, 3000);
+                } else {
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                }
+                return;
+            }
+
+            const isNewClip = (clipUrl !== activeStyle2ClipUrl) || (clipAt !== activeStyle2ClipAt) || (activeStyle2ClipState !== 'playing');
+            if (isNewClip) {
+                resetStyle2ClipElement();
+                activeStyle2ClipUrl = clipUrl;
+                activeStyle2ClipAt = clipAt;
+                activeStyle2ClipState = 'playing';
+
+                if (isDirectVideoFile(clipUrl)) {
+                    activeStyle2ClipType = 'html5';
+                    clipVideo.style.display = 'block';
+                    clipVideo.preload = 'auto';
+                    clipVideo.loop = false;
+                    clipVideo.src = clipUrl;
+                    clipVideo.muted = false;
+                    clipVideo.onended = () => { onStyle2ClipEnded(); };
+                    clipVideo.play().catch(() => {
+                        clipVideo.muted = true;
+                        clipVideo.play().catch(() => {});
+                    });
+                } else if (isYoutubeLink(clipUrl)) {
+                    activeStyle2ClipType = 'youtube';
+                    clipIframe.style.display = 'block';
+                    clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                } else {
+                    activeStyle2ClipType = 'iframe';
+                    clipIframe.style.display = 'block';
+                    clipIframe.onload = null;
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                }
+                fitStyle2InnerMedia();
+            }
+        }
+
         function applyStyle2Stage(opData) {
             latestOperatorRow = Object.assign({}, opData);
             const stage = document.getElementById('live-style2-stage');
             const splitArea = document.getElementById('style2-split-area');
-            const clipIframe = document.getElementById('style2-clip-iframe');
-            const clipVideo = document.getElementById('style2-clip-video');
             const frameOverlay = document.getElementById('style2-frame-overlay');
             const frameImg = document.getElementById('style2-frame-img');
             const frameVid = document.getElementById('style2-frame-vid');
@@ -1047,13 +1335,12 @@
 
             const channels = parseStyle2HostChannels(opData);
             const mode = getStyle2Mode(opData);
-            const showFrame = opData.style2_show_frame !== false;
             const frameUrl = (opData.style2_frame_url || '').trim();
             const clipUrl = (opData.style2_clip_url || '').trim();
             const clipAt = opData.style2_clip_at || 0;
+            const { W, H, hasActiveFrame, showBorder, borderColor } = getStyle2StageMetrics(opData);
 
             // 1. Background Frame Image/Video (always behind iframes, logos, and overlays)
-            const hasActiveFrame = showFrame && frameUrl !== '';
             if (hasActiveFrame) {
                 frameOverlay.style.display = 'block';
                 splitArea.classList.remove('no-frame-pad');
@@ -1075,87 +1362,29 @@
                 }
             }
 
-            // Yellow borders appear whenever Show Frame Overlay is checked
-            splitArea.classList.toggle('show-frame-borders', showFrame);
-
-            // 2. Sync Multi-Host Iframes + Compute Exact TV Debate Positions
-            const wantHostMuted = (mode === 'clip_full');
-            const isFirstLoad = syncStyle2HostSlots(channels, wantHostMuted);
-            layoutStyle2Stage(opData, isFirstLoad);
-            if (isFirstLoad) {
-                fitStyle2InnerMedia();
-            } else {
-                animateStyle2Fit(550);
+            // 2. Box Borders & Color (independent of frame background toggle)
+            splitArea.classList.toggle('show-box-borders', showBorder);
+            if (activeStyle2BorderColor !== borderColor) {
+                activeStyle2BorderColor = borderColor;
+                splitArea.style.setProperty('--style2-border-color', borderColor);
+                splitArea.style.setProperty('--style2-border-glow', hexToRgba(borderColor, 0.35));
             }
 
-            // 3. Video Clip Feed + Audio Focus
-            const wantClipMuted = (mode === 'host_full');
-            if (mode === 'host_full' || !clipUrl) {
-                clearInterval(ytHandshakeTimer);
-                if (activeStyle2ClipUrl !== '') {
-                    clipIframe.src = '';
-                    clipIframe.style.display = 'none';
-                    clipVideo.onended = null;
-                    try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
-                    clipVideo.style.display = 'none';
-                    activeStyle2ClipUrl = '';
-                    activeStyle2ClipAt = null;
-                    activeStyle2ClipType = '';
-                    activeStyle2ClipMuted = null;
-                }
-                return;
-            }
-
-            const isNewClip = (clipUrl !== activeStyle2ClipUrl) || (clipAt !== activeStyle2ClipAt);
-            const muteChanged = (wantClipMuted !== activeStyle2ClipMuted);
-
-            if (isNewClip) {
-                activeStyle2ClipUrl = clipUrl;
-                activeStyle2ClipAt = clipAt;
-                activeStyle2ClipMuted = wantClipMuted;
-
-                if (isDirectVideoFile(clipUrl)) {
-                    clearInterval(ytHandshakeTimer);
-                    activeStyle2ClipType = 'html5';
-                    clipIframe.src = '';
-                    clipIframe.style.display = 'none';
-
-                    clipVideo.style.display = 'block';
-                    clipVideo.loop = false;
-                    clipVideo.src = clipUrl;
-                    clipVideo.muted = wantClipMuted;
-                    clipVideo.onended = () => { onStyle2ClipEnded(); };
-                    clipVideo.play().catch(() => {
-                        clipVideo.muted = true;
-                        clipVideo.play().catch(() => {});
-                    });
+            // 3. Sync Multi-Host Iframes + Only Re-layout When Stage Metrics / Mode / Count Change
+            const isFirstLoad = syncStyle2HostSlots(channels);
+            const layoutSig = `${mode}|${channels.length}|${Math.round(W)}|${Math.round(H)}|${hasActiveFrame ? 1 : 0}|${showBorder ? 1 : 0}`;
+            if (isFirstLoad || layoutSig !== lastStyle2LayoutSig) {
+                lastStyle2LayoutSig = layoutSig;
+                layoutStyle2Stage(opData, isFirstLoad);
+                if (isFirstLoad) {
+                    fitStyle2InnerMedia();
                 } else {
-                    activeStyle2ClipType = isYoutubeLink(clipUrl) ? 'youtube' : 'iframe';
-                    clipVideo.onended = null;
-                    try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
-                    clipVideo.style.display = 'none';
-
-                    clipIframe.style.display = 'block';
-                    if (activeStyle2ClipType === 'youtube') {
-                        clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
-                    } else {
-                        clipIframe.onload = null;
-                    }
-                    clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
-                }
-            } else if (muteChanged) {
-                activeStyle2ClipMuted = wantClipMuted;
-                if (activeStyle2ClipType === 'html5') {
-                    clipVideo.muted = wantClipMuted;
-                } else if (activeStyle2ClipType === 'youtube' && clipIframe.contentWindow) {
-                    const cmd = wantClipMuted ? 'mute' : 'unMute';
-                    try {
-                        clipIframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: cmd, args: [] }), '*');
-                    } catch(e) {}
-                } else {
-                    clipIframe.src = buildEmbedUrl(clipUrl, 0, wantClipMuted);
+                    animateStyle2Fit(550);
                 }
             }
+
+            // 4. Video Clip Feed (plays in split/clip_full, preloads next clip ready-to-play in host_full)
+            syncStyle2ClipFeed(clipUrl, clipAt, mode);
         }
 
         function handleInstantPlay(instantUrl, instantAt) {
@@ -1174,7 +1403,7 @@
                 const player = document.getElementById('video-player');
                 if (player) {
                     player.style.display = 'block';
-                    player.src = buildEmbedUrl(instantUrl, 0, false);
+                    player.src = buildEmbedUrl(instantUrl, 0, false, true);
                 }
             }
         }
@@ -1263,10 +1492,27 @@
                 stopPlayingAndHide();
                 return;
             }
+
+            let effectiveOpData = opData;
+            if (isFinishingClip && finishedClipAtGuard) {
+                if ((opData.style2_clip_at || 0) > finishedClipAtGuard) {
+                    // Operator manually started a newer clip while ending the old one
+                    clipEndSeq++;
+                    isFinishingClip = false;
+                    finishedClipAtGuard = 0;
+                } else if (opData.style2_show_video !== false) {
+                    effectiveOpData = Object.assign({}, opData, {
+                        style2_show_video: false,
+                        style2_focus: 'host_full',
+                        style2_clip_url: ''
+                    });
+                }
+            }
+
             const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
             resumePlayingAndShow(true);
-            handleInstantPlay(opData.instant_play_url, opData.instant_play_at);
-            applyLiveState(opData);
+            handleInstantPlay(effectiveOpData.instant_play_url, effectiveOpData.instant_play_at);
+            applyLiveState(effectiveOpData);
             if (wasBlocked && !isLiveMode && !isInstantMode) scheduleVideo();
         }
 
@@ -1313,7 +1559,7 @@
             try {
                 const { data: opData, error } = await db
                     .from('operators')
-                    .select('max_devices, expires_at, is_live, twitch_username, live_style, style2_host_count, style2_hosts, instant_play_url, instant_play_at, style2_clip_url, style2_clip_at, style2_frame_url, style2_show_video, style2_show_frame, style2_focus')
+                    .select('*')
                     .eq('code', OPERATOR_CODE)
                     .maybeSingle();
 
@@ -1472,6 +1718,7 @@
                 scaler.style.transform = `scale(${scale})`;
             }
             if (isLiveMode && latestOperatorRow) {
+                lastStyle2LayoutSig = '';
                 layoutStyle2Stage(latestOperatorRow, true);
             }
             fitStyle2InnerMedia();
@@ -1770,7 +2017,7 @@
                 currentVideoIndex = matchedIndex; 
                 const videoUrl = data.urlPlaylist[matchedIndex].url; 
                 const player = document.getElementById('video-player'); 
-                if (player) player.src = buildEmbedUrl(videoUrl, offsetSeconds, false);
+                if (player) player.src = buildEmbedUrl(videoUrl, offsetSeconds, false, true);
             }
         }
 
