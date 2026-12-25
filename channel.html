@@ -83,11 +83,7 @@
             bottom: 16.8%;
             left: 1.4%;
             right: 1.4%;
-            display: flex;
-            flex-direction: row;
-            align-items: stretch;
-            justify-content: center;
-            gap: 4px;
+            display: block;
             z-index: 2;
             background: transparent;
             overflow: hidden;
@@ -101,81 +97,107 @@
             right: 0;
         }
 
-        .style2-split-area.single-pane {
-            gap: 0;
+        .style2-split-area.no-transition #style2-host-box,
+        .style2-split-area.no-transition #style2-clip-box,
+        .style2-split-area.no-transition .host-slot {
+            transition: none !important;
         }
 
-        .style2-pane {
-            position: relative;
+        /* Transparent full-stage layer holding individually positioned 4:3 live boxes */
+        #style2-host-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
             height: 100%;
             background: transparent;
-            overflow: hidden;
-            transition: width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.35s ease, border-color 0.35s ease;
-            border: none;
-        }
-
-        /* Yellow borders appear only when Show Frame Overlay is checked */
-        .style2-split-area.show-frame-borders .style2-pane {
-            border: 3px solid #ffd700;
-        }
-
-        .style2-split-area.show-frame-borders .style2-pane.focused {
-            border-color: #ffea00;
-            box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
-            z-index: 3;
-        }
-
-        .style2-split-area.show-frame-borders .style2-pane.pane-hidden,
-        .style2-pane.pane-hidden {
-            width: 0 !important;
             border: none !important;
             box-shadow: none !important;
-            opacity: 0 !important;
-            pointer-events: none !important;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 1;
+            transition: opacity 0.35s ease;
         }
 
-        /* MULTI-HOST GRID INSIDE HOST PANE */
+        #style2-host-box.host-box-hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
         .style2-hosts-grid {
             position: absolute;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            display: flex;
             background: transparent;
             overflow: hidden;
         }
 
-        .style2-hosts-grid.layout-side-by-side {
-            flex-direction: row;
-            flex-wrap: nowrap;
-        }
-
-        .style2-hosts-grid.layout-grid {
-            flex-direction: row;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-content: stretch;
-        }
-
-        .style2-hosts-grid.layout-rows {
-            flex-direction: column;
-            flex-wrap: nowrap;
-        }
-
+        /* Individual 4:3 Live Box */
         .host-slot {
-            position: relative;
-            background: transparent;
+            position: absolute;
+            background: #000000;
             overflow: hidden;
-            transition: width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1), height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
             border: none;
+            pointer-events: auto;
+            z-index: 2;
+            transition:
+                left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                top 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                opacity 0.35s ease,
+                border-color 0.35s ease;
         }
 
-        .style2-split-area.show-frame-borders .style2-hosts-grid.multi-host .host-slot {
-            border: 1.5px solid #ffd700;
+        /* Individual 16:9 Clip Player Box */
+        #style2-clip-box {
+            position: absolute;
+            background: #000000;
+            overflow: hidden;
+            border: none;
+            pointer-events: auto;
+            z-index: 3;
+            transition:
+                left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                top 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                opacity 0.35s ease,
+                border-color 0.35s ease;
         }
 
-        .host-slot iframe {
+        /* Yellow borders appear only when Show Frame Overlay is checked */
+        .style2-split-area.show-frame-borders .host-slot,
+        .style2-split-area.show-frame-borders #style2-clip-box {
+            border: clamp(1px, 0.16vw, 3px) solid #ffd700;
+        }
+
+        .style2-split-area.show-frame-borders .host-slot.focused {
+            border-color: #ffea00;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+            z-index: 3;
+        }
+
+        .style2-split-area.show-frame-borders #style2-clip-box.focused {
+            border-color: #ffea00;
+            box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+            z-index: 4;
+        }
+
+        .host-slot.slot-hidden,
+        .style2-split-area.show-frame-borders .host-slot.slot-hidden,
+        #style2-clip-box.pane-hidden,
+        .style2-split-area.show-frame-borders #style2-clip-box.pane-hidden {
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        .host-slot iframe,
+        #style2-clip-box > iframe {
             position: absolute;
             top: 50%;
             left: 50%;
@@ -184,16 +206,7 @@
             pointer-events: auto;
         }
 
-        .style2-pane > iframe {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            border: none;
-            pointer-events: auto;
-        }
-
-        .style2-pane > video {
+        #style2-clip-box > video {
             position: absolute;
             top: 0;
             left: 0;
@@ -201,7 +214,7 @@
             height: 100%;
             border: none;
             object-fit: cover;
-            background: transparent;
+            background: #000000;
             pointer-events: auto;
         }
 
@@ -330,17 +343,17 @@
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
-            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> MULTI-HOST & CLIPS (z:2) -> LOGOS/TICKERS (z:10) -->
+            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> 4:3 LIVE BOXES & 16:9 CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
             <div id="live-style2-stage">
                 <div id="style2-frame-overlay">
                     <img id="style2-frame-img" src="" />
                     <video id="style2-frame-vid" autoplay loop muted playsinline></video>
                 </div>
                 <div id="style2-split-area" class="style2-split-area">
-                    <div id="style2-host-box" class="style2-pane" style="width: 100%;">
-                        <div id="style2-hosts-grid" class="style2-hosts-grid layout-side-by-side"></div>
+                    <div id="style2-host-box">
+                        <div id="style2-hosts-grid" class="style2-hosts-grid"></div>
                     </div>
-                    <div id="style2-clip-box" class="style2-pane pane-hidden" style="width: 0;">
+                    <div id="style2-clip-box" class="pane-hidden">
                         <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
                         <video id="style2-clip-video" autoplay playsinline style="display:none;"></video>
                     </div>
@@ -408,6 +421,9 @@
         const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
         const MAX_STYLE2_HOSTS = 8;
+        const HOST_BOX_AR = 4 / 3;
+        const CLIP_BOX_AR = 16 / 9;
+
         const urlParams = new URLSearchParams(window.location.search);
         const OPERATOR_CODE = urlParams.get('code') || urlParams.get('c');
 
@@ -543,6 +559,7 @@
             return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
+        /* Fit 16:9 stream cleanly inside any box (covers 4:3 live boxes & fills 16:9 clip box with no black bars) */
         function fitIframeToBox(boxW, boxH, iframeEl) {
             if (!iframeEl || boxW <= 0 || boxH <= 0) return;
             const ratio = 16 / 9;
@@ -558,7 +575,7 @@
             iframeEl.style.height = Math.ceil(h * 1.02) + 'px';
         }
 
-        function fitStyle2Media() {
+        function fitStyle2InnerMedia() {
             const stage = document.getElementById('live-style2-stage');
             if (!stage || stage.style.display === 'none') return;
 
@@ -583,7 +600,7 @@
             if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
             const start = performance.now();
             const step = (now) => {
-                fitStyle2Media();
+                fitStyle2InnerMedia();
                 if (now - start < durationMs) {
                     smoothFitRaf = requestAnimationFrame(step);
                 } else {
@@ -591,6 +608,285 @@
                 }
             };
             smoothFitRaf = requestAnimationFrame(step);
+        }
+
+        /* ----- TV NEWS DEBATE GEOMETRY ENGINE (4:3 LIVE BOXES + 16:9 CLIP) ----- */
+        function getStyle2StageMetrics(opData) {
+            const showFrame = opData.style2_show_frame !== false;
+            const frameUrl = (opData.style2_frame_url || '').trim();
+            const hasActiveFrame = showFrame && frameUrl !== '';
+            const pw = (playerWrapper && playerWrapper.clientWidth > 0) ? playerWrapper.clientWidth : 1920;
+            const ph = (playerWrapper && playerWrapper.clientHeight > 0) ? playerWrapper.clientHeight : 1080;
+            // Use exact CSS inset percentages so layouts never lag behind CSS transitions
+            const W = hasActiveFrame ? pw * (1 - 0.014 - 0.014) : pw;
+            const H = hasActiveFrame ? ph * (1 - 0.14 - 0.168) : ph;
+            return { W, H, hasActiveFrame, showFrame };
+        }
+
+        function getStyle2Mode(opData) {
+            const showVideo = opData.style2_show_video !== false;
+            const clipUrl = (opData.style2_clip_url || '').trim();
+            const rawFocus = opData.style2_focus || 'host_full';
+            if (showVideo && clipUrl) {
+                return (rawFocus === 'clip_full' || rawFocus === 'video') ? 'clip_full' : 'split';
+            }
+            return 'host_full';
+        }
+
+        function applyBoxRect(el, rect) {
+            if (!el || !rect) return;
+            el.style.left = rect.x.toFixed(2) + 'px';
+            el.style.top = rect.y.toFixed(2) + 'px';
+            el.style.width = rect.w.toFixed(2) + 'px';
+            el.style.height = rect.h.toFixed(2) + 'px';
+        }
+
+        function computeClipFullRect(W, H) {
+            let cw = W;
+            let ch = W / CLIP_BOX_AR;
+            if (ch > H) {
+                ch = H;
+                cw = H * CLIP_BOX_AR;
+            }
+            return { x: (W - cw) / 2, y: (H - ch) / 2, w: cw, h: ch };
+        }
+
+        function computeRowGridRects(rowCounts, W, H, gap) {
+            const numRows = rowCounts.length;
+            const maxCols = Math.max(...rowCounts);
+            const maxShByH = (H - gap * (numRows - 1)) / numRows;
+            const maxSwByW = (W - gap * (maxCols - 1)) / maxCols;
+            const sh = Math.max(1, Math.min(maxShByH, maxSwByW / HOST_BOX_AR));
+            const sw = sh * HOST_BOX_AR;
+            const totalH = numRows * sh + gap * (numRows - 1);
+            const y0 = (H - totalH) / 2;
+            const rects = [];
+            for (let r = 0; r < numRows; r++) {
+                const cols = rowCounts[r];
+                const rowW = cols * sw + gap * (cols - 1);
+                const x0 = (W - rowW) / 2;
+                const y = y0 + r * (sh + gap);
+                for (let c = 0; c < cols; c++) {
+                    rects.push({ x: x0 + c * (sw + gap), y, w: sw, h: sh });
+                }
+            }
+            return rects;
+        }
+
+        /* Host #1 large 4:3 on left + guest grid (4:3) on right, flush top & bottom */
+        function computeAnchorHeroRects(guestCols, guestRows, W, H, gap) {
+            function totalDims(sh) {
+                const sw = sh * HOST_BOX_AR;
+                const rightH = guestRows * sh + (guestRows - 1) * gap;
+                const rightW = guestCols * sw + (guestCols - 1) * gap;
+                const leftH = rightH;
+                const leftW = leftH * HOST_BOX_AR;
+                return { sw, sh, leftW, leftH, rightW, rightH, totalW: leftW + gap + rightW, totalH: leftH };
+            }
+            let lo = 1, hi = Math.max(H, W);
+            for (let i = 0; i < 32; i++) {
+                const mid = (lo + hi) * 0.5;
+                const d = totalDims(mid);
+                if (d.totalW <= W && d.totalH <= H) lo = mid;
+                else hi = mid;
+            }
+            const m = totalDims(lo);
+            const x0 = (W - m.totalW) / 2;
+            const y0 = (H - m.totalH) / 2;
+            const rects = [{ x: x0, y: y0, w: m.leftW, h: m.leftH }];
+            const rx0 = x0 + m.leftW + gap;
+            for (let r = 0; r < guestRows; r++) {
+                for (let c = 0; c < guestCols; c++) {
+                    rects.push({
+                        x: rx0 + c * (m.sw + gap),
+                        y: y0 + r * (m.sh + gap),
+                        w: m.sw,
+                        h: m.sh
+                    });
+                }
+            }
+            return rects;
+        }
+
+        function computeHostFullRects(count, W, H, gap) {
+            switch (count) {
+                case 1: return computeRowGridRects([1], W, H, gap);
+                case 2: return computeRowGridRects([2], W, H, gap);
+                case 3: return computeAnchorHeroRects(1, 2, W, H, gap);
+                case 4: return computeRowGridRects([2, 2], W, H, gap);
+                case 5: return computeAnchorHeroRects(2, 2, W, H, gap);
+                case 6: return computeRowGridRects([3, 3], W, H, gap);
+                case 7: return computeRowGridRects([4, 3], W, H, gap);
+                case 8:
+                default: return computeRowGridRects([4, 4], W, H, gap);
+            }
+        }
+
+        /* Solve equal-size 4:3 host boxes alongside/around a 16:9 clip box */
+        function solveSplitMetrics(leftCount, rightCount, bottomCount, W, H, gap) {
+            const sideRows = Math.max(leftCount, rightCount);
+            const hasLeft = leftCount > 0;
+            const hasRight = rightCount > 0;
+            const hasBottom = bottomCount > 0;
+
+            function totalDims(sh) {
+                const sw = sh * HOST_BOX_AR;
+                const clipH = sideRows > 0 ? (sideRows * sh + (sideRows - 1) * gap) : sh;
+                const clipW = clipH * CLIP_BOX_AR;
+                const topW = (hasLeft ? sw + gap : 0) + clipW + (hasRight ? gap + sw : 0);
+                const botW = hasBottom ? (bottomCount * sw + (bottomCount - 1) * gap) : 0;
+                const totalW = Math.max(topW, botW);
+                const totalH = clipH + (hasBottom ? gap + sh : 0);
+                return { sw, sh, clipW, clipH, topW, botW, totalW, totalH };
+            }
+
+            let lo = 1, hi = Math.max(H, W);
+            for (let i = 0; i < 32; i++) {
+                const mid = (lo + hi) * 0.5;
+                const d = totalDims(mid);
+                if (d.totalW <= W && d.totalH <= H) lo = mid;
+                else hi = mid;
+            }
+            return totalDims(lo);
+        }
+
+        function computeSplitLayout(count, W, H, gap) {
+            const isWideFrame = (W / Math.max(1, H)) >= 2.0;
+            let leftCount = 0, rightCount = 0, bottomCount = 0;
+
+            switch (count) {
+                case 1:
+                    leftCount = 1;
+                    break;
+                case 2:
+                    leftCount = 2;
+                    break;
+                case 3:
+                    leftCount = 3;
+                    break;
+                case 4:
+                    leftCount = 2; rightCount = 2;
+                    break;
+                case 5:
+                    if (isWideFrame) { leftCount = 3; rightCount = 2; }
+                    else { leftCount = 2; bottomCount = 3; }
+                    break;
+                case 6:
+                    if (isWideFrame) { leftCount = 3; rightCount = 3; }
+                    else { leftCount = 2; rightCount = 2; bottomCount = 2; }
+                    break;
+                case 7:
+                    if (isWideFrame) { leftCount = 4; rightCount = 3; }
+                    else { leftCount = 2; rightCount = 2; bottomCount = 3; }
+                    break;
+                case 8:
+                default:
+                    if (isWideFrame) { leftCount = 4; rightCount = 4; }
+                    else { leftCount = 2; rightCount = 2; bottomCount = 4; }
+                    break;
+            }
+
+            const m = solveSplitMetrics(leftCount, rightCount, bottomCount, W, H, gap);
+            const xTop = (W - m.topW) / 2;
+            const y0 = (H - m.totalH) / 2;
+            const hostRects = [];
+
+            // Left column (stacked 4:3, vertically centered beside clip)
+            if (leftCount > 0) {
+                const leftColH = leftCount * m.sh + (leftCount - 1) * gap;
+                const leftY0 = y0 + (m.clipH - leftColH) / 2;
+                for (let i = 0; i < leftCount; i++) {
+                    hostRects.push({ x: xTop, y: leftY0 + i * (m.sh + gap), w: m.sw, h: m.sh });
+                }
+            }
+
+            // Center / Right 16:9 clip player
+            const clipX = xTop + (leftCount > 0 ? m.sw + gap : 0);
+            const clipRect = { x: clipX, y: y0, w: m.clipW, h: m.clipH };
+
+            // Right column (stacked 4:3, vertically centered beside clip)
+            if (rightCount > 0) {
+                const rightX = clipX + m.clipW + gap;
+                const rightColH = rightCount * m.sh + (rightCount - 1) * gap;
+                const rightY0 = y0 + (m.clipH - rightColH) / 2;
+                for (let i = 0; i < rightCount; i++) {
+                    hostRects.push({ x: rightX, y: rightY0 + i * (m.sh + gap), w: m.sw, h: m.sh });
+                }
+            }
+
+            // Bottom row (centered horizontal strip of 4:3 boxes on news-desk wrap layouts)
+            if (bottomCount > 0) {
+                const botX0 = (W - m.botW) / 2;
+                const botY = y0 + m.clipH + gap;
+                for (let i = 0; i < bottomCount; i++) {
+                    hostRects.push({ x: botX0 + i * (m.sw + gap), y: botY, w: m.sw, h: m.sh });
+                }
+            }
+
+            return { hostRects, clipRect };
+        }
+
+        function layoutStyle2Stage(opData, instant = false) {
+            if (!opData) return;
+            const splitArea = document.getElementById('style2-split-area');
+            const hostBox = document.getElementById('style2-host-box');
+            const hostsGrid = document.getElementById('style2-hosts-grid');
+            const clipBox = document.getElementById('style2-clip-box');
+            if (!splitArea || !hostBox || !hostsGrid || !clipBox) return;
+
+            const slots = Array.from(hostsGrid.children);
+            const count = slots.length;
+            if (count <= 0) return;
+
+            const { W, H } = getStyle2StageMetrics(opData);
+            const gap = Math.max(3, Math.round(W * (count >= 7 ? 0.0035 : 0.0045)));
+            const mode = getStyle2Mode(opData);
+
+            if (instant) {
+                splitArea.classList.add('no-transition');
+            }
+
+            if (mode === 'clip_full') {
+                hostBox.classList.add('host-box-hidden');
+                slots.forEach(slot => {
+                    slot.classList.add('slot-hidden');
+                    slot.classList.remove('focused');
+                });
+
+                const clipRect = computeClipFullRect(W, H);
+                applyBoxRect(clipBox, clipRect);
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+            } else if (mode === 'split') {
+                hostBox.classList.remove('host-box-hidden');
+                const { hostRects, clipRect } = computeSplitLayout(count, W, H, gap);
+                slots.forEach((slot, i) => {
+                    slot.classList.remove('slot-hidden', 'focused');
+                    if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
+                });
+
+                applyBoxRect(clipBox, clipRect);
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+            } else {
+                hostBox.classList.remove('host-box-hidden');
+                const hostRects = computeHostFullRects(count, W, H, gap);
+                slots.forEach((slot, i) => {
+                    slot.classList.remove('slot-hidden');
+                    slot.classList.add('focused');
+                    if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
+                });
+
+                // Keep hidden clip centered at 16:9 so opening a clip fades in cleanly without flying from (0,0)
+                applyBoxRect(clipBox, computeClipFullRect(W, H));
+                clipBox.classList.add('pane-hidden');
+                clipBox.classList.remove('focused');
+            }
+
+            if (instant) {
+                void splitArea.offsetWidth;
+                splitArea.classList.remove('no-transition');
+            }
         }
 
         function startYoutubeClipHandshake(iframeEl) {
@@ -655,7 +951,9 @@
             if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
             const stage = document.getElementById('live-style2-stage');
             const splitArea = document.getElementById('style2-split-area');
+            const hostBox = document.getElementById('style2-host-box');
             const hostsGrid = document.getElementById('style2-hosts-grid');
+            const clipBox = document.getElementById('style2-clip-box');
             const clipIframe = document.getElementById('style2-clip-iframe');
             const clipVideo = document.getElementById('style2-clip-video');
             const frameOverlay = document.getElementById('style2-frame-overlay');
@@ -663,10 +961,16 @@
             const frameVid = document.getElementById('style2-frame-vid');
 
             if (stage) stage.style.display = 'none';
-            if (splitArea) splitArea.classList.remove('show-frame-borders');
-            if (hostsGrid) {
-                hostsGrid.classList.remove('multi-host');
-                hostsGrid.innerHTML = '';
+            if (splitArea) splitArea.classList.remove('show-frame-borders', 'no-frame-pad', 'no-transition');
+            if (hostBox) hostBox.classList.remove('host-box-hidden');
+            if (hostsGrid) hostsGrid.innerHTML = '';
+            if (clipBox) {
+                clipBox.classList.add('pane-hidden');
+                clipBox.classList.remove('focused');
+                clipBox.style.left = '';
+                clipBox.style.top = '';
+                clipBox.style.width = '';
+                clipBox.style.height = '';
             }
             if (clipIframe) { clipIframe.src = ''; clipIframe.style.display = 'none'; }
             if (clipVideo) {
@@ -686,12 +990,12 @@
             latestOperatorRow = null;
         }
 
-        function syncStyle2HostSlots(channels, mode, wantHostMuted) {
+        function syncStyle2HostSlots(channels, wantHostMuted) {
             const hostsGrid = document.getElementById('style2-hosts-grid');
-            if (!hostsGrid) return;
+            if (!hostsGrid) return false;
 
+            const prevCount = hostsGrid.children.length;
             const count = channels.length;
-            hostsGrid.classList.toggle('multi-host', count > 1);
 
             while (hostsGrid.children.length > count) {
                 const last = hostsGrid.lastElementChild;
@@ -711,36 +1015,6 @@
                 hostsGrid.appendChild(slot);
             }
 
-            // Layout:
-            // - 'split' (with news clips): vertical rows (1 top, 2 bottom, etc.)
-            // - 'host_full' (without news clips): 1-2 side-by-side; 3-8 in 2-column rows (centered)
-            hostsGrid.classList.remove('layout-side-by-side', 'layout-grid', 'layout-rows');
-            if (mode === 'split') {
-                hostsGrid.classList.add('layout-rows');
-                const rowPct = count > 0 ? (100 / count) : 100;
-                Array.from(hostsGrid.children).forEach(slot => {
-                    slot.style.width = '100%';
-                    slot.style.height = rowPct + '%';
-                });
-            } else {
-                if (count <= 2) {
-                    hostsGrid.classList.add('layout-side-by-side');
-                    const colPct = count === 2 ? '50%' : '100%';
-                    Array.from(hostsGrid.children).forEach(slot => {
-                        slot.style.width = colPct;
-                        slot.style.height = '100%';
-                    });
-                } else {
-                    hostsGrid.classList.add('layout-grid');
-                    const rows = Math.ceil(count / 2);
-                    const rowPct = 100 / rows;
-                    Array.from(hostsGrid.children).forEach(slot => {
-                        slot.style.width = '50%';
-                        slot.style.height = rowPct + '%';
-                    });
-                }
-            }
-
             for (let i = 0; i < count; i++) {
                 const ch = channels[i];
                 const prev = activeStyle2HostSlots[i];
@@ -751,14 +1025,14 @@
                     ifr.src = `https://player.kick.com/${encodeURIComponent(ch)}?autoplay=true&muted=${wantHostMuted ? 'true' : 'false'}`;
                 }
             }
+
+            return prevCount === 0;
         }
 
         function applyStyle2Stage(opData) {
             latestOperatorRow = Object.assign({}, opData);
             const stage = document.getElementById('live-style2-stage');
             const splitArea = document.getElementById('style2-split-area');
-            const hostBox = document.getElementById('style2-host-box');
-            const clipBox = document.getElementById('style2-clip-box');
             const clipIframe = document.getElementById('style2-clip-iframe');
             const clipVideo = document.getElementById('style2-clip-video');
             const frameOverlay = document.getElementById('style2-frame-overlay');
@@ -769,21 +1043,11 @@
             stage.style.display = 'block';
 
             const channels = parseStyle2HostChannels(opData);
-            const showVideo = opData.style2_show_video !== false;
+            const mode = getStyle2Mode(opData);
             const showFrame = opData.style2_show_frame !== false;
             const frameUrl = (opData.style2_frame_url || '').trim();
             const clipUrl = (opData.style2_clip_url || '').trim();
             const clipAt = opData.style2_clip_at || 0;
-            const rawFocus = opData.style2_focus || 'host_full';
-
-            let mode = 'host_full';
-            if (showVideo && clipUrl) {
-                if (rawFocus === 'clip_full' || rawFocus === 'video') {
-                    mode = 'clip_full';
-                } else {
-                    mode = 'split';
-                }
-            }
 
             // 1. Background Frame Image/Video (always behind iframes, logos, and overlays)
             const hasActiveFrame = showFrame && frameUrl !== '';
@@ -811,46 +1075,17 @@
             // Yellow borders appear whenever Show Frame Overlay is checked
             splitArea.classList.toggle('show-frame-borders', showFrame);
 
-            // 2. Main Split Proportions
-            if (mode === 'clip_full') {
-                splitArea.classList.add('single-pane');
-
-                hostBox.classList.add('pane-hidden');
-                hostBox.classList.remove('focused');
-                hostBox.style.width = '0';
-
-                clipBox.classList.remove('pane-hidden');
-                clipBox.classList.add('focused');
-                clipBox.style.width = '100%';
-            } else if (mode === 'split') {
-                splitArea.classList.remove('single-pane');
-
-                hostBox.classList.remove('pane-hidden');
-                hostBox.classList.remove('focused');
-                hostBox.style.width = '34%';
-
-                clipBox.classList.remove('pane-hidden');
-                clipBox.classList.add('focused');
-                clipBox.style.width = '66%';
+            // 2. Sync Multi-Host Iframes + Compute Exact 4:3 / 16:9 TV Debate Positions
+            const wantHostMuted = (mode === 'clip_full');
+            const isFirstLoad = syncStyle2HostSlots(channels, wantHostMuted);
+            layoutStyle2Stage(opData, isFirstLoad);
+            if (isFirstLoad) {
+                fitStyle2InnerMedia();
             } else {
-                splitArea.classList.add('single-pane');
-
-                hostBox.classList.remove('pane-hidden');
-                hostBox.classList.add('focused');
-                hostBox.style.width = '100%';
-
-                clipBox.classList.add('pane-hidden');
-                clipBox.classList.remove('focused');
-                clipBox.style.width = '0';
+                animateStyle2Fit(480);
             }
 
-            // 3. Multi-Host Grid Layout & Audio
-            const wantHostMuted = (mode === 'clip_full');
-            syncStyle2HostSlots(channels, mode, wantHostMuted);
-
-            animateStyle2Fit(480);
-
-            // 4. Video Clip Feed + Audio Focus
+            // 3. Video Clip Feed + Audio Focus
             const wantClipMuted = (mode === 'host_full');
             if (mode === 'host_full' || !clipUrl) {
                 clearInterval(ytHandshakeTimer);
@@ -1233,7 +1468,10 @@
                 const scale = wrapper.clientWidth / 1920;
                 scaler.style.transform = `scale(${scale})`;
             }
-            fitStyle2Media();
+            if (isLiveMode && latestOperatorRow) {
+                layoutStyle2Stage(latestOperatorRow, true);
+            }
+            fitStyle2InnerMedia();
         }
         window.addEventListener('resize', resizeOverlay);
 
