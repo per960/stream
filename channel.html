@@ -103,7 +103,7 @@
             transition: none !important;
         }
 
-        /* Transparent full-stage layer holding individually positioned 4:3 live boxes */
+        /* Transparent full-stage layer holding individually positioned live boxes */
         #style2-host-box {
             position: absolute;
             top: 0;
@@ -134,7 +134,7 @@
             overflow: hidden;
         }
 
-        /* Individual 4:3 Live Box */
+        /* Individual Live Box (16:9 full screen when 1 host live-only, 4:3 otherwise) */
         .host-slot {
             position: absolute;
             background: #000000;
@@ -343,7 +343,7 @@
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
-            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> 4:3 LIVE BOXES & 16:9 CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
+            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> LIVE BOXES & 16:9 CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
             <div id="live-style2-stage">
                 <div id="style2-frame-overlay">
                     <img id="style2-frame-img" src="" />
@@ -559,7 +559,7 @@
             return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
-        /* Fit 16:9 stream cleanly inside any box (covers 4:3 live boxes & fills 16:9 clip box with no black bars) */
+        /* Fit 16:9 stream cleanly inside any box (covers 4:3 live boxes & fills 16:9 box with no black bars) */
         function fitIframeToBox(boxW, boxH, iframeEl) {
             if (!iframeEl || boxW <= 0 || boxH <= 0) return;
             const ratio = 16 / 9;
@@ -596,7 +596,7 @@
             }
         }
 
-        function animateStyle2Fit(durationMs = 480) {
+        function animateStyle2Fit(durationMs = 550) {
             if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
             const start = performance.now();
             const step = (now) => {
@@ -610,7 +610,7 @@
             smoothFitRaf = requestAnimationFrame(step);
         }
 
-        /* ----- TV NEWS DEBATE GEOMETRY ENGINE (4:3 LIVE BOXES + 16:9 CLIP) ----- */
+        /* ----- TV NEWS DEBATE GEOMETRY ENGINE (1 HOST FULL 16:9, MULTI-HOST 4:3, CLIP 16:9) ----- */
         function getStyle2StageMetrics(opData) {
             const showFrame = opData.style2_show_frame !== false;
             const frameUrl = (opData.style2_frame_url || '').trim();
@@ -647,6 +647,9 @@
             if (ch > H) {
                 ch = H;
                 cw = H * CLIP_BOX_AR;
+            }
+            if (Math.abs(W - cw) < 2 && Math.abs(H - ch) < 2) {
+                return { x: 0, y: 0, w: W, h: H };
             }
             return { x: (W - cw) / 2, y: (H - ch) / 2, w: cw, h: ch };
         }
@@ -710,7 +713,7 @@
 
         function computeHostFullRects(count, W, H, gap) {
             switch (count) {
-                case 1: return computeRowGridRects([1], W, H, gap);
+                case 1: return [computeClipFullRect(W, H)];
                 case 2: return computeRowGridRects([2], W, H, gap);
                 case 3: return computeAnchorHeroRects(1, 2, W, H, gap);
                 case 4: return computeRowGridRects([2, 2], W, H, gap);
@@ -1075,14 +1078,14 @@
             // Yellow borders appear whenever Show Frame Overlay is checked
             splitArea.classList.toggle('show-frame-borders', showFrame);
 
-            // 2. Sync Multi-Host Iframes + Compute Exact 4:3 / 16:9 TV Debate Positions
+            // 2. Sync Multi-Host Iframes + Compute Exact TV Debate Positions
             const wantHostMuted = (mode === 'clip_full');
             const isFirstLoad = syncStyle2HostSlots(channels, wantHostMuted);
             layoutStyle2Stage(opData, isFirstLoad);
             if (isFirstLoad) {
                 fitStyle2InnerMedia();
             } else {
-                animateStyle2Fit(480);
+                animateStyle2Fit(550);
             }
 
             // 3. Video Clip Feed + Audio Focus
