@@ -37,7 +37,7 @@
         }
 
         .player-wrapper > iframe {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: auto;
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
         }
 
         /* LIVE STYLE 2 NEWS STAGE (BACKGROUND FRAME -> IFRAMES -> LOGOS/TICKERS) */
@@ -140,7 +140,7 @@
             background: #000000;
             overflow: hidden;
             border: none;
-            pointer-events: auto;
+            pointer-events: none;
             z-index: 2;
             transition:
                 left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -157,7 +157,7 @@
             background: #000000;
             overflow: hidden;
             border: none;
-            pointer-events: auto;
+            pointer-events: none;
             z-index: 3;
             transition:
                 left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -203,7 +203,7 @@
             left: 50%;
             transform: translate(-50%, -50%);
             border: none;
-            pointer-events: auto;
+            pointer-events: none;
         }
 
         #style2-clip-box > video {
@@ -215,7 +215,7 @@
             border: none;
             object-fit: cover;
             background: #000000;
-            pointer-events: auto;
+            pointer-events: none;
         }
 
         #overlay-scaler {
