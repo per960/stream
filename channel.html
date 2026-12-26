@@ -18,6 +18,11 @@
             --font-main: 'Roboto', sans-serif;
             --style2-border-color: #ffd700;
             --style2-border-glow: rgba(255, 215, 0, 0.35);
+            /* Inner rectangle insets for the Style 2 background frame image */
+            --s2-frame-top: 13.5%;
+            --s2-frame-bottom: 16%;
+            --s2-frame-left: 8%;
+            --s2-frame-right: 8%;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -85,10 +90,10 @@
 
         .style2-split-area {
             position: absolute;
-            top: 14%;
-            bottom: 16.8%;
-            left: 1.4%;
-            right: 1.4%;
+            top: var(--s2-frame-top);
+            bottom: var(--s2-frame-bottom);
+            left: var(--s2-frame-left);
+            right: var(--s2-frame-right);
             display: block;
             z-index: 2;
             background: transparent;
@@ -140,7 +145,7 @@
             overflow: hidden;
         }
 
-        /* Individual Live Box (3:4 portrait when framed/bordered, full-screen tiled when both off) */
+        /* Individual Live Box (fills inner rectangle when framed, or full screen when unframed) */
         .host-slot {
             position: absolute;
             background: #000000;
@@ -158,7 +163,7 @@
                 box-shadow 0.35s ease;
         }
 
-        /* Individual 16:9 Clip Player Box (stretches edge-to-edge when frame & border are both off) */
+        /* Individual Clip Player Box */
         #style2-clip-box {
             position: absolute;
             background: #000000;
@@ -176,7 +181,7 @@
                 box-shadow 0.35s ease;
         }
 
-        /* Box borders controlled independently via style2_show_border & style2_border_color */
+        /* Box borders controlled independently via style2_show_border & style2_border_color (framed & fullscreen) */
         .style2-split-area.show-box-borders .host-slot,
         .style2-split-area.show-box-borders #style2-clip-box {
             border: clamp(1px, 0.16vw, 3px) solid var(--style2-border-color, #ffd700);
@@ -361,7 +366,7 @@
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
-            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> 3:4 LIVE BOXES & 16:9 CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
+            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> LIVE BOXES & CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
             <div id="live-style2-stage">
                 <div id="style2-frame-overlay">
                     <img id="style2-frame-img" src="" />
@@ -439,7 +444,6 @@
         const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
         const MAX_STYLE2_HOSTS = 8;
-        const HOST_BOX_AR = 3 / 4; // 3:4 portrait (width : height)
         const CLIP_BOX_AR = 16 / 9;
 
         const urlParams = new URLSearchParams(window.location.search);
@@ -492,6 +496,12 @@
             const g = parseInt(clean.slice(2, 4), 16);
             const b = parseInt(clean.slice(4, 6), 16);
             return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function getCssPercentVar(varName, fallbackPct) {
+            const raw = getComputedStyle(document.documentElement).getPropertyValue(varName);
+            const parsed = parseFloat(raw);
+            return isNaN(parsed) ? fallbackPct : parsed;
         }
 
         function secToTwitchTime(s) {
@@ -608,7 +618,7 @@
             return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
-        /* Cover/crop scaling equivalent of object-fit: cover for 16:9 iframes inside 3:4 or tiled boxes */
+        /* Cover/crop scaling equivalent of object-fit: cover for 16:9 iframes so faces are never stretched */
         function fitIframeToBox(boxW, boxH, iframeEl) {
             if (!iframeEl || boxW <= 0 || boxH <= 0) return;
             const ratio = 16 / 9;
@@ -665,22 +675,27 @@
             smoothFitRaf = requestAnimationFrame(step);
         }
 
-        /* ----- TV NEWS DEBATE GEOMETRY ENGINE ----- */
-        /* Framed/Bordered: 3:4 portrait live boxes + 16:9 clip (1 host live-only fills 16:9). */
-        /* Both frame & border unchecked: edge-to-edge full-screen tiling with zero gaps/bars. */
+        /* ----- FULL-RECTANGLE TV NEWS DEBATE GEOMETRY ENGINE ----- */
+        /* Frame ON: fills the entire inner rectangle defined by --s2-frame-* CSS vars. */
+        /* Frame OFF: fills the entire 16:9 screen. */
+        /* Borders ON/OFF works independently in BOTH modes (with crisp gap spacing when ON). */
         function getStyle2StageMetrics(opData) {
             const showFrame = opData.style2_show_frame !== false;
             const showBorder = opData.style2_show_border !== false;
             const borderColor = normalizeHexColor(opData.style2_border_color, '#ffd700');
             const frameUrl = (opData.style2_frame_url || '').trim();
             const hasActiveFrame = showFrame && frameUrl !== '';
-            const isFullScreen = !hasActiveFrame && !showBorder;
             const pw = (playerWrapper && playerWrapper.clientWidth > 0) ? playerWrapper.clientWidth : 1920;
             const ph = (playerWrapper && playerWrapper.clientHeight > 0) ? playerWrapper.clientHeight : 1080;
-            // Use exact CSS inset percentages so layouts never lag behind CSS transitions
-            const W = hasActiveFrame ? pw * (1 - 0.014 - 0.014) : pw;
-            const H = hasActiveFrame ? ph * (1 - 0.14 - 0.168) : ph;
-            return { W, H, hasActiveFrame, showFrame, showBorder, borderColor, isFullScreen };
+
+            const topPct = getCssPercentVar('--s2-frame-top', 13.5) / 100;
+            const bottomPct = getCssPercentVar('--s2-frame-bottom', 16) / 100;
+            const leftPct = getCssPercentVar('--s2-frame-left', 8) / 100;
+            const rightPct = getCssPercentVar('--s2-frame-right', 8) / 100;
+
+            const W = hasActiveFrame ? pw * (1 - leftPct - rightPct) : pw;
+            const H = hasActiveFrame ? ph * (1 - topPct - bottomPct) : ph;
+            return { W, H, hasActiveFrame, showFrame, showBorder, borderColor };
         }
 
         function getStyle2Mode(opData) {
@@ -701,312 +716,172 @@
             el.style.height = rect.h.toFixed(2) + 'px';
         }
 
-        /* Tiny overlap when borderless/gapless so Chromium/WebView never paints 1px black hairlines */
-        function makeTiledRect(x, y, w, h, rightEdge = false, bottomEdge = false) {
-            const padX = rightEdge ? 0 : 0.5;
-            const padY = bottomEdge ? 0 : 0.5;
-            return { x, y, w: w + padX, h: h + padY };
+        /* Add a 0.5px interior overlap only when borderless/gapless to avoid 1px subpixel hairlines */
+        function makeBoxRect(x, y, w, h, rightEdge, bottomEdge, gap) {
+            const overlap = gap === 0 ? 0.5 : 0;
+            return {
+                x,
+                y,
+                w: w + (rightEdge ? 0 : overlap),
+                h: h + (bottomEdge ? 0 : overlap)
+            };
         }
 
-        function computeClipFullRect(W, H, isFullScreen = false) {
-            if (isFullScreen) {
-                return { x: 0, y: 0, w: W, h: H };
-            }
-            let cw = W;
-            let ch = W / CLIP_BOX_AR;
-            if (ch > H) {
-                ch = H;
-                cw = H * CLIP_BOX_AR;
-            }
-            if (Math.abs(W - cw) < 2 && Math.abs(H - ch) < 2) {
-                return { x: 0, y: 0, w: W, h: H };
-            }
-            return { x: (W - cw) / 2, y: (H - ch) / 2, w: cw, h: ch };
-        }
-
-        function computeFullScreenRowRects(rowCounts, W, H) {
-            const numRows = rowCounts.length;
+        function fillColumnRects(x, y, colW, totalH, count, gap, isRightEdge, isBottomEdge) {
             const rects = [];
-            for (let r = 0; r < numRows; r++) {
-                const y0 = (r * H) / numRows;
-                const y1 = ((r + 1) * H) / numRows;
-                const cols = rowCounts[r];
-                const isLastRow = r === numRows - 1;
-                for (let c = 0; c < cols; c++) {
-                    const x0 = (c * W) / cols;
-                    const x1 = ((c + 1) * W) / cols;
-                    const isLastCol = c === cols - 1;
-                    rects.push(makeTiledRect(x0, y0, x1 - x0, y1 - y0, isLastCol, isLastRow));
-                }
+            const availH = Math.max(1, totalH - gap * Math.max(0, count - 1));
+            const cellH = availH / count;
+            for (let i = 0; i < count; i++) {
+                const cy = y + i * (cellH + gap);
+                rects.push(makeBoxRect(x, cy, colW, cellH, isRightEdge, isBottomEdge && i === count - 1, gap));
             }
             return rects;
         }
 
-        function computeFullScreenAnchor5Rects(W, H) {
-            const leftW = W * 0.5;
-            const rightW = W - leftW;
-            const halfH = H * 0.5;
-            const cellW = rightW * 0.5;
+        function fillRowRects(x, y, totalW, rowH, count, gap, isRightEdge, isBottomEdge) {
+            const rects = [];
+            const availW = Math.max(1, totalW - gap * Math.max(0, count - 1));
+            const cellW = availW / count;
+            for (let i = 0; i < count; i++) {
+                const cx = x + i * (cellW + gap);
+                rects.push(makeBoxRect(cx, y, cellW, rowH, isRightEdge && i === count - 1, isBottomEdge, gap));
+            }
+            return rects;
+        }
+
+        function computeGridCellRects(rowCounts, W, H, gap) {
+            const numRows = rowCounts.length;
+            const availH = Math.max(1, H - gap * Math.max(0, numRows - 1));
+            const rowH = availH / numRows;
+            let rects = [];
+            for (let r = 0; r < numRows; r++) {
+                const ry = r * (rowH + gap);
+                rects = rects.concat(fillRowRects(0, ry, W, rowH, rowCounts[r], gap, true, r === numRows - 1));
+            }
+            return rects;
+        }
+
+        /* Host #1 full-height left (50%) + 2 stacked guests right (50%) */
+        function computeAnchor3Rects(W, H, gap) {
+            const availW = Math.max(2, W - gap);
+            const leftW = availW * 0.5;
+            const rightW = availW - leftW;
             return [
-                makeTiledRect(0, 0, leftW, H, false, true),
-                makeTiledRect(leftW, 0, cellW, halfH, false, false),
-                makeTiledRect(leftW + cellW, 0, rightW - cellW, halfH, true, false),
-                makeTiledRect(leftW, halfH, cellW, H - halfH, false, true),
-                makeTiledRect(leftW + cellW, halfH, rightW - cellW, H - halfH, true, true)
+                makeBoxRect(0, 0, leftW, H, false, true, gap),
+                ...fillColumnRects(leftW + gap, 0, rightW, H, 2, gap, true, true)
             ];
         }
 
-        function computeRowGridRects(rowCounts, W, H, gap) {
-            const numRows = rowCounts.length;
-            const maxCols = Math.max(...rowCounts);
-            const maxShByH = (H - gap * (numRows - 1)) / numRows;
-            const maxSwByW = (W - gap * (maxCols - 1)) / maxCols;
-            const sh = Math.max(1, Math.min(maxShByH, maxSwByW / HOST_BOX_AR));
-            const sw = sh * HOST_BOX_AR;
-            const totalH = numRows * sh + gap * (numRows - 1);
-            const y0 = (H - totalH) / 2;
-            const rects = [];
-            for (let r = 0; r < numRows; r++) {
-                const cols = rowCounts[r];
-                const rowW = cols * sw + gap * (cols - 1);
-                const x0 = (W - rowW) / 2;
-                const y = y0 + r * (sh + gap);
-                for (let c = 0; c < cols; c++) {
-                    rects.push({ x: x0 + c * (sw + gap), y, w: sw, h: sh });
-                }
-            }
-            return rects;
+        /* Host #1 full-height left (50%) + 2x2 guest grid right (50%) — equal box aspect ratio on all 5 */
+        function computeAnchor5Rects(W, H, gap) {
+            const availW = Math.max(2, W - gap);
+            const leftW = availW * 0.5;
+            const rightW = availW - leftW;
+            const availRightH = Math.max(2, H - gap);
+            const cellH = availRightH * 0.5;
+            const availRightW = Math.max(2, rightW - gap);
+            const cellW = availRightW * 0.5;
+            const rx = leftW + gap;
+            return [
+                makeBoxRect(0, 0, leftW, H, false, true, gap),
+                makeBoxRect(rx, 0, cellW, cellH, false, false, gap),
+                makeBoxRect(rx + cellW + gap, 0, rightW - cellW - gap, cellH, true, false, gap),
+                makeBoxRect(rx, cellH + gap, cellW, H - cellH - gap, false, true, gap),
+                makeBoxRect(rx + cellW + gap, cellH + gap, rightW - cellW - gap, H - cellH - gap, true, true, gap)
+            ];
         }
 
-        /* Host #1 large 3:4 on left + guest grid (3:4) on right, flush top & bottom */
-        function computeAnchorHeroRects(guestCols, guestRows, W, H, gap) {
-            function totalDims(sh) {
-                const sw = sh * HOST_BOX_AR;
-                const rightH = guestRows * sh + (guestRows - 1) * gap;
-                const rightW = guestCols * sw + (guestCols - 1) * gap;
-                const leftH = rightH;
-                const leftW = leftH * HOST_BOX_AR;
-                return { sw, sh, leftW, leftH, rightW, rightH, totalW: leftW + gap + rightW, totalH: leftH };
-            }
-            let lo = 1, hi = Math.max(H, W);
-            for (let i = 0; i < 32; i++) {
-                const mid = (lo + hi) * 0.5;
-                const d = totalDims(mid);
-                if (d.totalW <= W && d.totalH <= H) lo = mid;
-                else hi = mid;
-            }
-            const m = totalDims(lo);
-            const x0 = (W - m.totalW) / 2;
-            const y0 = (H - m.totalH) / 2;
-            const rects = [{ x: x0, y: y0, w: m.leftW, h: m.leftH }];
-            const rx0 = x0 + m.leftW + gap;
-            for (let r = 0; r < guestRows; r++) {
-                for (let c = 0; c < guestCols; c++) {
-                    rects.push({
-                        x: rx0 + c * (m.sw + gap),
-                        y: y0 + r * (m.sh + gap),
-                        w: m.sw,
-                        h: m.sh
-                    });
-                }
-            }
-            return rects;
-        }
-
-        function computeHostFullRects(count, W, H, gap, isFullScreen = false) {
-            if (isFullScreen) {
-                switch (count) {
-                    case 1: return [{ x: 0, y: 0, w: W, h: H }];
-                    case 2: return computeFullScreenRowRects([2], W, H);
-                    case 3: return computeFullScreenRowRects([3], W, H);
-                    case 4: return computeFullScreenRowRects([2, 2], W, H);
-                    case 5: return computeFullScreenAnchor5Rects(W, H);
-                    case 6: return computeFullScreenRowRects([3, 3], W, H);
-                    case 7: return computeFullScreenRowRects([4, 3], W, H);
-                    case 8:
-                    default: return computeFullScreenRowRects([4, 4], W, H);
-                }
-            }
-
+        function computeHostFullRects(count, W, H, gap) {
+            const isWideFrame = (W / Math.max(1, H)) >= 1.95;
             switch (count) {
-                case 1: return [computeClipFullRect(W, H, false)];
-                case 2: return computeRowGridRects([2], W, H, gap);
-                case 3: return computeRowGridRects([3], W, H, gap);
-                case 4: return computeRowGridRects([4], W, H, gap);
-                case 5: return computeAnchorHeroRects(2, 2, W, H, gap);
-                case 6: return computeRowGridRects([3, 3], W, H, gap);
-                case 7: return computeRowGridRects([4, 3], W, H, gap);
+                case 1: return [{ x: 0, y: 0, w: W, h: H }];
+                case 2: return computeGridCellRects([2], W, H, gap);
+                case 3: return isWideFrame ? computeGridCellRects([3], W, H, gap) : computeAnchor3Rects(W, H, gap);
+                case 4: return computeGridCellRects([2, 2], W, H, gap);
+                case 5: return computeAnchor5Rects(W, H, gap);
+                case 6: return computeGridCellRects([3, 3], W, H, gap);
+                case 7: return computeGridCellRects([4, 3], W, H, gap);
                 case 8:
-                default: return computeRowGridRects([4, 4], W, H, gap);
+                default: return computeGridCellRects([4, 4], W, H, gap);
             }
         }
 
-        /* Full-screen gapless split layouts (frame background & border both unchecked) */
-        function computeFullScreenSplitLayout(count, W, H) {
-            const hostRects = [];
+        function computeSplitLayout(count, W, H, gap) {
+            const isWideFrame = (W / Math.max(1, H)) >= 1.95;
+            let hostRects = [];
             let clipRect;
 
-            const fillColumn = (x, colW, totalH, n, isRightEdge) => {
-                for (let i = 0; i < n; i++) {
-                    const y0 = (i * totalH) / n;
-                    const y1 = ((i + 1) * totalH) / n;
-                    hostRects.push(makeTiledRect(x, y0, colW, y1 - y0, isRightEdge, i === n - 1));
-                }
-            };
-
-            const fillBottomRow = (y, rowH, n) => {
-                for (let i = 0; i < n; i++) {
-                    const x0 = (i * W) / n;
-                    const x1 = ((i + 1) * W) / n;
-                    hostRects.push(makeTiledRect(x0, y, x1 - x0, rowH, i === n - 1, true));
-                }
-            };
-
             if (count === 1) {
-                const lw = W * 0.34;
-                fillColumn(0, lw, H, 1, false);
-                clipRect = makeTiledRect(lw, 0, W - lw, H, true, true);
+                const availW = Math.max(2, W - gap);
+                const lw = availW * 0.34;
+                hostRects = fillColumnRects(0, 0, lw, H, 1, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
             } else if (count === 2) {
-                const lw = W * 0.28;
-                fillColumn(0, lw, H, 2, false);
-                clipRect = makeTiledRect(lw, 0, W - lw, H, true, true);
+                const availW = Math.max(2, W - gap);
+                const lw = availW * (isWideFrame ? 0.30 : 0.28);
+                hostRects = fillColumnRects(0, 0, lw, H, 2, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
             } else if (count === 3) {
-                const lw = W * 0.22;
-                fillColumn(0, lw, H, 3, false);
-                clipRect = makeTiledRect(lw, 0, W - lw, H, true, true);
+                const availW = Math.max(2, W - gap);
+                const lw = availW * (isWideFrame ? 0.25 : 0.22);
+                hostRects = fillColumnRects(0, 0, lw, H, 3, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
             } else if (count === 4) {
-                const sideW = W * 0.20;
-                const clipW = W - sideW * 2;
-                fillColumn(0, sideW, H, 2, false);
-                clipRect = makeTiledRect(sideW, 0, clipW, H, false, true);
-                fillColumn(sideW + clipW, sideW, H, 2, true);
+                const availW = Math.max(3, W - 2 * gap);
+                const sideW = availW * 0.20;
+                const cw = availW - sideW * 2;
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, H, 2, gap, false, true),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 2, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
             } else if (count === 5) {
-                const topH = H * (2 / 3);
-                const botH = H - topH;
-                const lw = W / 3;
-                fillColumn(0, lw, topH, 2, false);
-                clipRect = makeTiledRect(lw, 0, W - lw, topH, true, false);
-                fillBottomRow(topH, botH, 3);
+                if (isWideFrame) {
+                    const availW = Math.max(3, W - 2 * gap);
+                    const sideW = availW * 0.19;
+                    const cw = availW - sideW * 2;
+                    hostRects = [
+                        ...fillColumnRects(0, 0, sideW, H, 3, gap, false, true),
+                        ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 2, gap, true, true)
+                    ];
+                    clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
+                } else {
+                    const availH = Math.max(2, H - gap);
+                    const topH = availH * (2 / 3);
+                    const botH = availH - topH;
+                    const availTopW = Math.max(2, W - gap);
+                    const cw = Math.min(availTopW * (2 / 3), topH * CLIP_BOX_AR);
+                    const lw = availTopW - cw;
+                    hostRects = [
+                        ...fillColumnRects(0, 0, lw, topH, 2, gap, false, false),
+                        ...fillRowRects(0, topH + gap, W, botH, 3, gap, true, true)
+                    ];
+                    clipRect = makeBoxRect(lw + gap, 0, cw, topH, true, false, gap);
+                }
             } else if (count === 6) {
-                const sideW = W * 0.19;
-                const clipW = W - sideW * 2;
-                fillColumn(0, sideW, H, 3, false);
-                clipRect = makeTiledRect(sideW, 0, clipW, H, false, true);
-                fillColumn(sideW + clipW, sideW, H, 3, true);
+                const availW = Math.max(3, W - 2 * gap);
+                const sideW = availW * 0.19;
+                const cw = availW - sideW * 2;
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, H, 3, gap, false, true),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 3, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
             } else {
-                // 7 or 8 hosts: 2 left | exact 16:9 clip (2/3 W x 2/3 H) | 2 right + bottom row (3 or 4)
-                const topH = H * (2 / 3);
-                const botH = H - topH;
-                const sideW = W / 6;
-                const clipW = W - sideW * 2;
-                fillColumn(0, sideW, topH, 2, false);
-                clipRect = makeTiledRect(sideW, 0, clipW, topH, false, false);
-                fillColumn(sideW + clipW, sideW, topH, 2, true);
-                fillBottomRow(topH, botH, count === 7 ? 3 : 4);
-            }
-
-            return { hostRects, clipRect };
-        }
-
-        /* Solve equal-size 3:4 portrait host boxes alongside/around a 16:9 clip box */
-        function solveSplitMetrics(leftCount, rightCount, bottomCount, W, H, gap) {
-            const sideRows = Math.max(leftCount, rightCount);
-            const hasLeft = leftCount > 0;
-            const hasRight = rightCount > 0;
-            const hasBottom = bottomCount > 0;
-
-            function totalDims(sh) {
-                const sw = sh * HOST_BOX_AR;
-                const clipH = sideRows > 0 ? (sideRows * sh + (sideRows - 1) * gap) : sh;
-                const clipW = clipH * CLIP_BOX_AR;
-                const topW = (hasLeft ? sw + gap : 0) + clipW + (hasRight ? gap + sw : 0);
-                const botW = hasBottom ? (bottomCount * sw + (bottomCount - 1) * gap) : 0;
-                const totalW = Math.max(topW, botW);
-                const totalH = clipH + (hasBottom ? gap + sh : 0);
-                return { sw, sh, clipW, clipH, topW, botW, totalW, totalH };
-            }
-
-            let lo = 1, hi = Math.max(H, W);
-            for (let i = 0; i < 32; i++) {
-                const mid = (lo + hi) * 0.5;
-                const d = totalDims(mid);
-                if (d.totalW <= W && d.totalH <= H) lo = mid;
-                else hi = mid;
-            }
-            return totalDims(lo);
-        }
-
-        function computeSplitLayout(count, W, H, gap, isFullScreen = false) {
-            if (isFullScreen) {
-                return computeFullScreenSplitLayout(count, W, H);
-            }
-
-            const isWideFrame = (W / Math.max(1, H)) >= 2.0;
-            let leftCount = 0, rightCount = 0, bottomCount = 0;
-
-            switch (count) {
-                case 1:
-                    leftCount = 1;
-                    break;
-                case 2:
-                    leftCount = 2;
-                    break;
-                case 3:
-                    leftCount = 2; rightCount = 1;
-                    break;
-                case 4:
-                    leftCount = 2; rightCount = 2;
-                    break;
-                case 5:
-                    if (isWideFrame) { leftCount = 3; rightCount = 2; }
-                    else { leftCount = 2; bottomCount = 3; }
-                    break;
-                case 6:
-                    if (isWideFrame) { leftCount = 3; rightCount = 3; }
-                    else { leftCount = 2; rightCount = 2; bottomCount = 2; }
-                    break;
-                case 7:
-                    if (isWideFrame) { leftCount = 4; rightCount = 3; }
-                    else { leftCount = 2; rightCount = 2; bottomCount = 3; }
-                    break;
-                case 8:
-                default:
-                    if (isWideFrame) { leftCount = 4; rightCount = 4; }
-                    else { leftCount = 2; rightCount = 2; bottomCount = 4; }
-                    break;
-            }
-
-            const m = solveSplitMetrics(leftCount, rightCount, bottomCount, W, H, gap);
-            const xTop = (W - m.topW) / 2;
-            const y0 = (H - m.totalH) / 2;
-            const hostRects = [];
-
-            if (leftCount > 0) {
-                const leftColH = leftCount * m.sh + (leftCount - 1) * gap;
-                const leftY0 = y0 + (m.clipH - leftColH) / 2;
-                for (let i = 0; i < leftCount; i++) {
-                    hostRects.push({ x: xTop, y: leftY0 + i * (m.sh + gap), w: m.sw, h: m.sh });
-                }
-            }
-
-            const clipX = xTop + (leftCount > 0 ? m.sw + gap : 0);
-            const clipRect = { x: clipX, y: y0, w: m.clipW, h: m.clipH };
-
-            if (rightCount > 0) {
-                const rightX = clipX + m.clipW + gap;
-                const rightColH = rightCount * m.sh + (rightCount - 1) * gap;
-                const rightY0 = y0 + (m.clipH - rightColH) / 2;
-                for (let i = 0; i < rightCount; i++) {
-                    hostRects.push({ x: rightX, y: rightY0 + i * (m.sh + gap), w: m.sw, h: m.sh });
-                }
-            }
-
-            if (bottomCount > 0) {
-                const botX0 = (W - m.botW) / 2;
-                const botY = y0 + m.clipH + gap;
-                for (let i = 0; i < bottomCount; i++) {
-                    hostRects.push({ x: botX0 + i * (m.sw + gap), y: botY, w: m.sw, h: m.sh });
-                }
+                // 7 or 8 hosts: 2 left | exact 16:9 clip | 2 right + bottom row (3 or 4)
+                const availH = Math.max(2, H - gap);
+                const topH = availH * (2 / 3);
+                const botH = availH - topH;
+                const availTopW = Math.max(3, W - 2 * gap);
+                let cw = Math.min(availTopW, topH * CLIP_BOX_AR);
+                const sideW = Math.max(1, (availTopW - cw) / 2);
+                cw = Math.max(1, availTopW - sideW * 2);
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, topH, 2, gap, false, false),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, topH, 2, gap, true, false),
+                    ...fillRowRects(0, topH + gap, W, botH, count === 7 ? 3 : 4, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, topH, false, false, gap);
             }
 
             return { hostRects, clipRect };
@@ -1024,8 +899,8 @@
             const count = slots.length;
             if (count <= 0) return;
 
-            const { W, H, isFullScreen } = getStyle2StageMetrics(opData);
-            const gap = isFullScreen ? 0 : Math.max(3, Math.round(W * (count >= 7 ? 0.0035 : 0.0045)));
+            const { W, H, showBorder } = getStyle2StageMetrics(opData);
+            const gap = showBorder ? Math.max(2, Math.round(W * 0.002)) : 0;
             const mode = getStyle2Mode(opData);
 
             if (instant) {
@@ -1035,7 +910,7 @@
             if (mode === 'clip_full') {
                 hostBox.classList.add('host-box-hidden');
                 // Hold live host boxes at non-zero dimensions behind opacity:0 so WebViews keep streams alive
-                const holdRects = computeHostFullRects(count, W, H, gap, isFullScreen);
+                const holdRects = computeHostFullRects(count, W, H, gap);
                 slots.forEach((slot, i) => {
                     slot.classList.add('slot-hidden');
                     slot.classList.remove('focused');
@@ -1044,13 +919,12 @@
                     }
                 });
 
-                const clipRect = computeClipFullRect(W, H, isFullScreen);
-                applyBoxRect(clipBox, clipRect);
+                applyBoxRect(clipBox, { x: 0, y: 0, w: W, h: H });
                 clipBox.classList.remove('pane-hidden');
                 clipBox.classList.add('focused');
             } else if (mode === 'split') {
                 hostBox.classList.remove('host-box-hidden');
-                const { hostRects, clipRect } = computeSplitLayout(count, W, H, gap, isFullScreen);
+                const { hostRects, clipRect } = computeSplitLayout(count, W, H, gap);
                 slots.forEach((slot, i) => {
                     slot.classList.remove('slot-hidden', 'focused');
                     if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
@@ -1061,15 +935,15 @@
                 clipBox.classList.add('focused');
             } else {
                 hostBox.classList.remove('host-box-hidden');
-                const hostRects = computeHostFullRects(count, W, H, gap, isFullScreen);
+                const hostRects = computeHostFullRects(count, W, H, gap);
                 slots.forEach((slot, i) => {
                     slot.classList.remove('slot-hidden');
                     slot.classList.add('focused');
                     if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
                 });
 
-                // Keep hidden clip centered behind hosts so next clip preloads ready to play
-                applyBoxRect(clipBox, computeClipFullRect(W, H, isFullScreen));
+                // Keep hidden clip sized to the active stage behind hosts so next clip preloads ready to play
+                applyBoxRect(clipBox, { x: 0, y: 0, w: W, h: H });
                 clipBox.classList.add('pane-hidden');
                 clipBox.classList.remove('focused');
             }
@@ -1329,7 +1203,7 @@
                 hostsGrid.appendChild(slot);
             }
 
-            // Hold existing Kick live feeds across all size/mode transitions; only load when username changes
+            // Hold existing Kick live feeds across all size/mode/border/frame transitions; only load when username changes
             for (let i = 0; i < count; i++) {
                 const ch = channels[i];
                 const chKey = ch.toLowerCase();
@@ -1470,7 +1344,7 @@
             const frameUrl = (opData.style2_frame_url || '').trim();
             const clipUrl = (opData.style2_clip_url || '').trim();
             const clipAt = opData.style2_clip_at || 0;
-            const { W, H, hasActiveFrame, showBorder, borderColor, isFullScreen } = getStyle2StageMetrics(opData);
+            const { W, H, hasActiveFrame, showBorder, borderColor } = getStyle2StageMetrics(opData);
 
             // 1. Background Frame Image/Video (always behind iframes, logos, and overlays)
             if (hasActiveFrame) {
@@ -1494,7 +1368,7 @@
                 }
             }
 
-            // 2. Box Borders & Color (independent of frame background toggle)
+            // 2. Box Borders & Color (independent of frame background toggle; works in both framed & fullscreen)
             splitArea.classList.toggle('show-box-borders', showBorder);
             if (activeStyle2BorderColor !== borderColor) {
                 activeStyle2BorderColor = borderColor;
@@ -1504,7 +1378,7 @@
 
             // 3. Sync Multi-Host Iframes + Only Re-layout When Stage Metrics / Mode / Toggles Change
             const isFirstLoad = syncStyle2HostSlots(channels);
-            const layoutSig = `${mode}|${channels.length}|${Math.round(W)}|${Math.round(H)}|${hasActiveFrame ? 1 : 0}|${showBorder ? 1 : 0}|${isFullScreen ? 1 : 0}`;
+            const layoutSig = `${mode}|${channels.length}|${Math.round(W)}|${Math.round(H)}|${hasActiveFrame ? 1 : 0}|${showBorder ? 1 : 0}`;
             if (isFirstLoad || layoutSig !== lastStyle2LayoutSig) {
                 lastStyle2LayoutSig = layoutSig;
                 layoutStyle2Stage(opData, isFirstLoad);
