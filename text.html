@@ -13,11 +13,13 @@
   .controls { width: 100%; max-width: 720px; background: #1e1e1e; padding: 14px; border-radius: 8px; display: grid; gap: 10px; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .voice-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ddd; cursor: pointer; }
+  .toggle-row input { width: 16px; height: 16px; accent-color: #d90429; }
   label { font-size: 12px; color: #bbb; display: block; margin-bottom: 4px; }
   input[type="text"], textarea, select, input[type="range"], input[type="color"] {
     width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 14px;
   }
-  textarea { resize: vertical; min-height: 68px; }
+  textarea { resize: vertical; min-height: 76px; }
   .btn-group { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
   button {
     flex: 1; min-width: 140px; padding: 12px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;
@@ -61,15 +63,20 @@
     </div>
 
     <div>
-      <label>Main Headline (Use Enter for new lines)</label>
+      <label>Main Headline (Auto-wraps into multiple lines; Enter also works)</label>
       <textarea id="headlineText">చెన్నెమ్మ సర్కిల్‌లో కత్తులతో
 పొడిచి హత్య</textarea>
     </div>
 
+    <label class="toggle-row">
+      <input type="checkbox" id="autoFit" checked>
+      Auto-Fit Font Size (automatically shrinks long headlines to fit inside the box)
+    </label>
+
     <div class="row">
       <div>
         <label>Headline Font Size: <span id="sizeVal">118</span>px</label>
-        <input type="range" id="fontSize" min="55" max="170" value="118">
+        <input type="range" id="fontSize" min="48" max="170" value="118">
       </div>
       <div>
         <label>Plate Box Color</label>
@@ -102,6 +109,7 @@
 
   const headerInput = document.getElementById('headerText');
   const headlineInput = document.getElementById('headlineText');
+  const autoFitInput = document.getElementById('autoFit');
   const fontSizeInput = document.getElementById('fontSize');
   const sizeVal = document.getElementById('sizeVal');
   const plateColorInput = document.getElementById('plateColor');
@@ -112,6 +120,43 @@
   const statusEl = document.getElementById('status');
   const videoBtn = document.getElementById('videoBtn');
   const saveBtn = document.getElementById('saveBtn');
+
+  function wrapText(text, maxWidth) {
+    const result = [];
+    const paragraphs = text.split('\n');
+    paragraphs.forEach(paragraph => {
+      const trimmed = paragraph.trim();
+      if (!trimmed) return;
+      const words = trimmed.split(/\s+/);
+      let currentLine = words[0];
+
+      for (let i = 1; i < words.length; i++) {
+        const testLine = currentLine + ' ' + words[i];
+        if (ctx.measureText(testLine).width <= maxWidth) {
+          currentLine = testLine;
+        } else {
+          result.push(currentLine);
+          currentLine = words[i];
+        }
+      }
+      result.push(currentLine);
+    });
+    return result;
+  }
+
+  function measureBlock(lines, size) {
+    const lineGap = size * 0.35;
+    const metrics = lines.map(line => {
+      const m = ctx.measureText(line);
+      const ascent = m.actualBoundingBoxAscent || size * 0.78;
+      const descent = m.actualBoundingBoxDescent || size * 0.22;
+      return { line, ascent, descent, height: ascent + descent };
+    });
+    const totalHeight =
+      metrics.reduce((sum, item) => sum + item.height, 0) +
+      lineGap * Math.max(0, metrics.length - 1);
+    return { metrics, lineGap, totalHeight };
+  }
 
   function drawPlate(progress = -1) {
     const W = canvas.width;
@@ -253,35 +298,41 @@
     ctx.fillRect(boxX + 190, boxY + 26, 22, 3);
     ctx.fillRect(boxX + boxW - 140, boxY + 26, 48, 3);
 
-    // 5. Main Headline Text (TRUE pixel-accurate vertical centering)
-    const size = parseInt(fontSizeInput.value, 10);
-    sizeVal.textContent = size;
+    // 5. Main Headline Text (AUTO WORD-WRAP + AUTO-FIT + TRUE VERTICAL CENTERING)
+    let size = parseInt(fontSizeInput.value, 10);
     const strokeW = parseInt(strokeWidthInput.value, 10);
+    const maxTextWidth = boxW - 140;
+    const maxTextHeight = boxH - 130;
 
-    ctx.font = `bold ${size}px "Noto Sans Telugu", "Nirmala UI", Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
 
-    const rawLines = headlineInput.value.split('\n');
-    while (rawLines.length > 0 && rawLines[0].trim() === '') rawLines.shift();
-    while (rawLines.length > 0 && rawLines[rawLines.length - 1].trim() === '') rawLines.pop();
-    if (rawLines.length === 0) return;
+    let wrappedLines = [];
+    let block = null;
 
-    const lineGap = size * 0.35;
-    const maxTextWidth = boxW - 130;
+    if (autoFitInput.checked) {
+      while (size >= 44) {
+        ctx.font = `bold ${size}px "Noto Sans Telugu", "Nirmala UI", Arial, sans-serif`;
+        wrappedLines = wrapText(headlineInput.value, maxTextWidth);
+        if (wrappedLines.length === 0) break;
+        block = measureBlock(wrappedLines, size);
+        const widest = Math.max(...wrappedLines.map(l => ctx.measureText(l).width));
+        if (block.totalHeight <= maxTextHeight && widest <= maxTextWidth) {
+          break;
+        }
+        size -= 4;
+      }
+      sizeVal.textContent = `${size} (auto)`;
+    } else {
+      ctx.font = `bold ${size}px "Noto Sans Telugu", "Nirmala UI", Arial, sans-serif`;
+      wrappedLines = wrapText(headlineInput.value, maxTextWidth);
+      if (wrappedLines.length > 0) block = measureBlock(wrappedLines, size);
+      sizeVal.textContent = size;
+    }
 
-    const metrics = rawLines.map(line => {
-      const m = ctx.measureText(line);
-      const ascent = m.actualBoundingBoxAscent || size * 0.78;
-      const descent = m.actualBoundingBoxDescent || size * 0.22;
-      return { line, ascent, descent, height: ascent + descent };
-    });
+    if (!block || wrappedLines.length === 0) return;
 
-    const totalVisualHeight =
-      metrics.reduce((sum, item) => sum + item.height, 0) +
-      lineGap * (metrics.length - 1);
-
-    let currentTop = boxY + (boxH - totalVisualHeight) / 2;
+    let currentTop = boxY + (boxH - block.totalHeight) / 2;
 
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
@@ -289,17 +340,17 @@
     ctx.shadowOffsetX = 3;
     ctx.shadowOffsetY = 5;
 
-    metrics.forEach(item => {
+    block.metrics.forEach(item => {
       const baselineY = currentTop + item.ascent;
       if (strokeW > 0) {
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
         ctx.lineWidth = strokeW * 2;
         ctx.lineJoin = 'round';
-        ctx.strokeText(item.line, W / 2, baselineY, maxTextWidth);
+        ctx.strokeText(item.line, W / 2, baselineY);
       }
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(item.line, W / 2, baselineY, maxTextWidth);
-      currentTop += item.height + lineGap;
+      ctx.fillText(item.line, W / 2, baselineY);
+      currentTop += item.height + block.lineGap;
     });
     ctx.restore();
   }
@@ -418,8 +469,9 @@
     requestAnimationFrame(animate);
   }
 
-  [headerInput, headlineInput, fontSizeInput, plateColorInput, bgColorInput, strokeWidthInput].forEach(el => {
+  [headerInput, headlineInput, autoFitInput, fontSizeInput, plateColorInput, bgColorInput, strokeWidthInput].forEach(el => {
     el.addEventListener('input', () => drawPlate(-1));
+    el.addEventListener('change', () => drawPlate(-1));
   });
 
   document.getElementById('saveBtn').addEventListener('click', () => {
@@ -435,6 +487,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     headerInput.value = 'BREAKING NEWS';
     headlineInput.value = 'చెన్నెమ్మ సర్కిల్‌లో కత్తులతో\nపొడిచి హత్య';
+    autoFitInput.checked = true;
     fontSizeInput.value = 118;
     plateColorInput.value = '#8f0d14';
     bgColorInput.value = '#1e5fa8';
