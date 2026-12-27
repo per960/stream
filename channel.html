@@ -163,7 +163,7 @@
                 box-shadow 0.35s ease;
         }
 
-        /* Individual Clip Player Box */
+        /* Individual Clip Player Box (video embeds, direct video files, and images) */
         #style2-clip-box {
             position: absolute;
             background: #000000;
@@ -236,6 +236,19 @@
             height: 100%;
             border: none;
             object-fit: cover;
+            object-position: center center;
+            background: #000000;
+            pointer-events: none !important;
+        }
+
+        #style2-clip-box > img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            object-fit: contain;
             object-position: center center;
             background: #000000;
             pointer-events: none !important;
@@ -366,7 +379,7 @@
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
-            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> LIVE BOXES & CLIP (z:2/3) -> LOGOS/TICKERS (z:10) -->
+            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> LIVE BOXES & CLIP/IMAGE (z:2/3) -> LOGOS/TICKERS (z:10) -->
             <div id="live-style2-stage">
                 <div id="style2-frame-overlay">
                     <img id="style2-frame-img" src="" />
@@ -379,6 +392,7 @@
                     <div id="style2-clip-box" class="pane-hidden">
                         <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
                         <video id="style2-clip-video" autoplay playsinline style="display:none;"></video>
+                        <img id="style2-clip-image" src="" alt="" style="display:none;" />
                     </div>
                 </div>
             </div>
@@ -445,6 +459,8 @@
 
         const MAX_STYLE2_HOSTS = 8;
         const CLIP_BOX_AR = 16 / 9;
+        // 0 = keep news clip image on screen until operator switches; set e.g. 15000 (15s) to auto-return to Host Full & preload next clip
+        const IMAGE_CLIP_AUTO_ADVANCE_MS = 0;
 
         const urlParams = new URLSearchParams(window.location.search);
         const OPERATOR_CODE = urlParams.get('code') || urlParams.get('c');
@@ -468,6 +484,7 @@
         let isFinishingClip = false;
         let finishedClipAtGuard = 0;
         let clipEndSeq = 0;
+        let clipImageTimer = null;
         let ytHandshakeTimer = null;
         let ytPlayFallbackTimer = null;
         let ytClipReady = false;
@@ -502,6 +519,54 @@
             const raw = getComputedStyle(document.documentElement).getPropertyValue(varName);
             const parsed = parseFloat(raw);
             return isNaN(parsed) ? fallbackPct : parsed;
+        }
+
+        /* Convert Dropbox share URLs (?dl=0 / ?dl=1) to inline direct links (?raw=1) for <img> and <video> */
+        function normalizeDirectMediaUrl(url) {
+            const raw = (url || '').trim();
+            if (!raw) return '';
+            try {
+                const parsed = new URL(raw);
+                const host = parsed.hostname.toLowerCase();
+                if (host === 'www.dropbox.com' || host === 'dropbox.com') {
+                    parsed.searchParams.delete('dl');
+                    parsed.searchParams.set('raw', '1');
+                    return parsed.toString();
+                }
+                if (host.endsWith('dropboxusercontent.com')) {
+                    parsed.searchParams.delete('dl');
+                    return parsed.toString();
+                }
+            } catch (e) {}
+            return raw;
+        }
+
+        function isDirectVideoFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
+        }
+
+        function isDirectImageFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
+        }
+
+        function isYoutubeLink(url) {
+            return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
         function secToTwitchTime(s) {
@@ -608,14 +673,6 @@
                 fullUrl += `${sep}autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
             }
             return fullUrl;
-        }
-
-        function isDirectVideoFile(url) {
-            return Boolean(url && url.match(/\.(mp4|webm|ogg)(\?.*)?$/i));
-        }
-
-        function isYoutubeLink(url) {
-            return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
         }
 
         /* Cover/crop scaling equivalent of object-fit: cover for 16:9 iframes so faces are never stretched */
@@ -942,7 +999,7 @@
                     if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
                 });
 
-                // Keep hidden clip sized to the active stage behind hosts so next clip preloads ready to play
+                // Keep hidden clip sized to the active stage behind hosts so next clip/image preloads ready to display
                 applyBoxRect(clipBox, { x: 0, y: 0, w: W, h: H });
                 clipBox.classList.add('pane-hidden');
                 clipBox.classList.remove('focused');
@@ -983,6 +1040,8 @@
         function resetStyle2ClipElement() {
             clearInterval(ytHandshakeTimer);
             clearTimeout(ytPlayFallbackTimer);
+            clearTimeout(clipImageTimer);
+            clipImageTimer = null;
             ytClipReady = false;
             ytClipHasStarted = false;
             ytClipState = null;
@@ -990,6 +1049,7 @@
 
             const clipIframe = document.getElementById('style2-clip-iframe');
             const clipVideo = document.getElementById('style2-clip-video');
+            const clipImage = document.getElementById('style2-clip-image');
             if (clipIframe) {
                 clipIframe.onload = null;
                 lastIframeSizes.delete(clipIframe);
@@ -998,8 +1058,15 @@
             }
             if (clipVideo) {
                 clipVideo.onended = null;
+                clipVideo.onerror = null;
                 try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
                 clipVideo.style.display = 'none';
+            }
+            if (clipImage) {
+                clipImage.onload = null;
+                clipImage.onerror = null;
+                clipImage.removeAttribute('src');
+                clipImage.style.display = 'none';
             }
 
             activeStyle2ClipUrl = '';
@@ -1219,17 +1286,30 @@
             return prevCount === 0;
         }
 
+        function scheduleImageClipAutoAdvance() {
+            clearTimeout(clipImageTimer);
+            clipImageTimer = null;
+            if (IMAGE_CLIP_AUTO_ADVANCE_MS > 0) {
+                clipImageTimer = setTimeout(() => {
+                    onStyle2ClipEnded();
+                }, IMAGE_CLIP_AUTO_ADVANCE_MS);
+            }
+        }
+
         function syncStyle2ClipFeed(clipUrl, clipAt, mode) {
             const clipIframe = document.getElementById('style2-clip-iframe');
             const clipVideo = document.getElementById('style2-clip-video');
-            if (!clipIframe || !clipVideo) return;
+            const clipImage = document.getElementById('style2-clip-image');
+            if (!clipIframe || !clipVideo || !clipImage) return;
 
             if (!clipUrl) {
                 if (activeStyle2ClipUrl !== '') resetStyle2ClipElement();
                 return;
             }
 
-            // In host_full mode, preload the next clip muted & paused so it is ready to play instantly
+            const directUrl = normalizeDirectMediaUrl(clipUrl);
+
+            // In host_full mode, preload the next clip/image muted & hidden so it is ready immediately
             if (mode === 'host_full') {
                 if (clipUrl !== activeStyle2ClipUrl || clipAt !== activeStyle2ClipAt || activeStyle2ClipState !== 'preloaded') {
                     resetStyle2ClipElement();
@@ -1237,14 +1317,20 @@
                     activeStyle2ClipAt = clipAt;
                     activeStyle2ClipState = 'preloaded';
 
-                    if (isDirectVideoFile(clipUrl)) {
+                    if (isDirectImageFile(directUrl)) {
+                        activeStyle2ClipType = 'image';
+                        clipImage.onerror = () => console.warn('News clip image failed to load:', directUrl);
+                        clipImage.style.display = 'block';
+                        clipImage.src = directUrl;
+                    } else if (isDirectVideoFile(directUrl)) {
                         activeStyle2ClipType = 'html5';
                         clipVideo.style.display = 'block';
                         clipVideo.preload = 'auto';
                         clipVideo.loop = false;
                         clipVideo.muted = true;
                         clipVideo.onended = null;
-                        clipVideo.src = clipUrl;
+                        clipVideo.onerror = () => console.warn('News clip video failed to load:', directUrl);
+                        clipVideo.src = directUrl;
                         clipVideo.load();
                         try { clipVideo.pause(); } catch(e) {}
                     } else if (isYoutubeLink(clipUrl)) {
@@ -1263,11 +1349,14 @@
                 return;
             }
 
-            // Playing mode (split or clip_full): promote preloaded clip or load fresh
+            // Playing mode (split or clip_full): promote preloaded media or load fresh
             const isPreloadedSame = (clipUrl === activeStyle2ClipUrl && clipAt === activeStyle2ClipAt && activeStyle2ClipState === 'preloaded');
             if (isPreloadedSame) {
                 activeStyle2ClipState = 'playing';
-                if (activeStyle2ClipType === 'html5') {
+                if (activeStyle2ClipType === 'image') {
+                    clipImage.style.display = 'block';
+                    scheduleImageClipAutoAdvance();
+                } else if (activeStyle2ClipType === 'html5') {
                     clipVideo.onended = () => { onStyle2ClipEnded(); };
                     clipVideo.muted = false;
                     try { clipVideo.currentTime = 0; } catch(e) {}
@@ -1301,14 +1390,21 @@
                 activeStyle2ClipAt = clipAt;
                 activeStyle2ClipState = 'playing';
 
-                if (isDirectVideoFile(clipUrl)) {
+                if (isDirectImageFile(directUrl)) {
+                    activeStyle2ClipType = 'image';
+                    clipImage.onerror = () => console.warn('News clip image failed to load:', directUrl);
+                    clipImage.style.display = 'block';
+                    clipImage.src = directUrl;
+                    scheduleImageClipAutoAdvance();
+                } else if (isDirectVideoFile(directUrl)) {
                     activeStyle2ClipType = 'html5';
                     clipVideo.style.display = 'block';
                     clipVideo.preload = 'auto';
                     clipVideo.loop = false;
-                    clipVideo.src = clipUrl;
+                    clipVideo.src = directUrl;
                     clipVideo.muted = false;
                     clipVideo.onended = () => { onStyle2ClipEnded(); };
+                    clipVideo.onerror = () => console.warn('News clip video failed to load:', directUrl);
                     clipVideo.play().catch(() => {
                         clipVideo.muted = true;
                         clipVideo.play().catch(() => {});
@@ -1389,7 +1485,7 @@
                 }
             }
 
-            // 4. Video Clip Feed (plays in split/clip_full, preloads next clip ready-to-play in host_full)
+            // 4. Video Clip / Image Feed (plays/shows in split/clip_full, preloads next item in host_full)
             syncStyle2ClipFeed(clipUrl, clipAt, mode);
         }
 
@@ -1584,7 +1680,8 @@
         function getBg(c1, c2) { return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`; }
 
         function applyMediaLayer(url, imgEl, vidEl) {
-            if (!url) { 
+            const directUrl = normalizeDirectMediaUrl(url);
+            if (!directUrl) { 
                 if (imgEl) { imgEl.style.display = 'none'; imgEl.removeAttribute('src'); }
                 if (vidEl) {
                     try { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.load(); } catch(e) {}
@@ -1592,11 +1689,11 @@
                 }
                 return; 
             }
-            if (url.match(/\.(mp4|webm|ogg)(\?.*)?$/i)) {
-                if (vidEl) { vidEl.src = url; vidEl.style.display = 'block'; vidEl.play().catch(() => {}); }
+            if (isDirectVideoFile(directUrl)) {
+                if (vidEl) { vidEl.src = directUrl; vidEl.style.display = 'block'; vidEl.play().catch(() => {}); }
                 if (imgEl) { imgEl.style.display = 'none'; imgEl.removeAttribute('src'); }
             } else {
-                if (imgEl) { imgEl.src = url; imgEl.style.display = 'block'; }
+                if (imgEl) { imgEl.src = directUrl; imgEl.style.display = 'block'; }
                 if (vidEl) {
                     try { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.load(); } catch(e) {}
                     vidEl.style.display = 'none';
@@ -1680,9 +1777,9 @@
 
             const updateSlide = () => {
                 if (!isOperatorAllowed || !data.sliderPlaylist || data.sliderPlaylist.length === 0) return;
-                const mediaUrl = data.sliderPlaylist[imageSlideIndex].image;
+                const mediaUrl = normalizeDirectMediaUrl(data.sliderPlaylist[imageSlideIndex].image);
                 
-                if (mediaUrl.match(/\.(mp4|webm|ogg)$/i)) {
+                if (isDirectVideoFile(mediaUrl)) {
                     imgEl.style.display = 'none';
                     vidEl.src = mediaUrl; 
                     vidEl.style.display = 'block';
