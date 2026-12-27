@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Breaking News Plate Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+  body { background: #121212; color: #fff; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  h2 { font-size: 18px; color: #ff4444; letter-spacing: 0.5px; }
+  .preview-wrap { width: 100%; max-width: 720px; aspect-ratio: 16 / 9; background: #000; border: 2px solid #333; border-radius: 6px; overflow: hidden; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { width: 100%; max-width: 720px; background: #1e1e1e; padding: 14px; border-radius: 8px; display: grid; gap: 10px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .voice-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+  label { font-size: 12px; color: #bbb; display: block; margin-bottom: 4px; }
+  input[type="text"], textarea, select, input[type="range"], input[type="color"] {
+    width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #444; background: #2a2a2a; color: #fff; font-size: 14px;
+  }
+  textarea { resize: vertical; min-height: 68px; }
+  .btn-group { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+  button {
+    flex: 1; min-width: 140px; padding: 12px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-mic { flex: 0 0 auto; min-width: 120px; padding: 9px 14px; background: #2e7d32; color: #fff; }
+  .btn-mic.listening { background: #e63946; }
+  .btn-save { background: #d90429; color: #fff; }
+  .btn-video { background: #0077b6; color: #fff; }
+  .btn-reset { background: #333; color: #fff; flex: 0.5; min-width: 90px; }
+  #status { font-size: 12px; color: #ffd166; text-align: center; min-height: 16px; }
+</style>
+</head>
+<body>
+
+  <h2>BREAKING NEWS PLATE GENERATOR (1920×1080)</h2>
+
+  <div class="preview-wrap">
+    <canvas id="canvas" width="1920" height="1080"></canvas>
+  </div>
+
+  <div class="controls">
+    <div>
+      <label>Header Text (Inside Top White Tab)</label>
+      <input type="text" id="headerText" value="BREAKING NEWS">
+    </div>
+
+    <div class="voice-row">
+      <div>
+        <label>Voice Typing Language</label>
+        <select id="voiceLang">
+          <option value="te-IN">Telugu (తెలుగు)</option>
+          <option value="hi-IN">Hindi (हिन्दी)</option>
+          <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
+          <option value="ta-IN">Tamil (தமிழ்)</option>
+          <option value="ml-IN">Malayalam (മലയാളം)</option>
+          <option value="en-IN">English (India)</option>
+        </select>
+      </div>
+      <button type="button" class="btn-mic" id="micBtn">🎤 Speak</button>
+    </div>
+
+    <div>
+      <label>Main Headline (Use Enter for new lines)</label>
+      <textarea id="headlineText">చెన్నెమ్మ సర్కిల్‌లో కత్తులతో
+పొడిచి హత్య</textarea>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Headline Font Size: <span id="sizeVal">118</span>px</label>
+        <input type="range" id="fontSize" min="55" max="170" value="118">
+      </div>
+      <div>
+        <label>Plate Box Color</label>
+        <input type="color" id="plateColor" value="#8f0d14">
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Outer Background Color</label>
+        <input type="color" id="bgColor" value="#1e5fa8">
+      </div>
+      <div>
+        <label>Text Stroke / Shadow</label>
+        <input type="range" id="strokeWidth" min="0" max="8" value="2">
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn-save" id="saveBtn">SAVE AS PNG (HD)</button>
+      <button class="btn-video" id="videoBtn">SAVE 5s VIDEO (MP4)</button>
+      <button class="btn-reset" id="resetBtn">Reset</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const headerInput = document.getElementById('headerText');
+  const headlineInput = document.getElementById('headlineText');
+  const fontSizeInput = document.getElementById('fontSize');
+  const sizeVal = document.getElementById('sizeVal');
+  const plateColorInput = document.getElementById('plateColor');
+  const bgColorInput = document.getElementById('bgColor');
+  const strokeWidthInput = document.getElementById('strokeWidth');
+  const voiceLang = document.getElementById('voiceLang');
+  const micBtn = document.getElementById('micBtn');
+  const statusEl = document.getElementById('status');
+  const videoBtn = document.getElementById('videoBtn');
+  const saveBtn = document.getElementById('saveBtn');
+
+  function drawPlate(progress = -1) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const outerBg = bgColorInput.value;
+    const plateBg = plateColorInput.value;
+
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Blue broadcast background with diagonal geometric facets
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0, outerBg);
+    bgGrad.addColorStop(0.5, '#2b6cb0');
+    bgGrad.addColorStop(1, '#103c73');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(750, 0);
+    ctx.lineTo(350, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(W, 0);
+    ctx.lineTo(1300, 0);
+    ctx.lineTo(1650, H);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.beginPath();
+    ctx.moveTo(900, 0);
+    ctx.lineTo(1450, 0);
+    ctx.lineTo(950, H);
+    ctx.lineTo(500, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Top angled white "BREAKING NEWS" tab
+    const tabTop = 78;
+    const tabBottom = 212;
+    ctx.save();
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.moveTo(410, tabTop);
+    ctx.lineTo(1510, tabTop);
+    ctx.lineTo(1615, tabBottom);
+    ctx.lineTo(305, tabBottom);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = plateBg;
+    ctx.font = 'italic 900 84px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(headerInput.value.toUpperCase(), W / 2, (tabTop + tabBottom) / 2 + 4, 1140);
+    ctx.restore();
+
+    // 3. Main centered deep-red rectangular plate with white frame
+    const boxX = 240;
+    const boxY = 210;
+    const boxW = 1440;
+    const boxH = 775;
+
+    ctx.save();
+    ctx.fillStyle = plateBg;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 10;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.restore();
+
+    const plateGrad = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+    plateGrad.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+    plateGrad.addColorStop(0.5, 'rgba(0, 0, 0, 0)');
+    plateGrad.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+    ctx.fillStyle = plateGrad;
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+
+    // Subtle broadcast sheen sweep during video recording
+    if (progress >= 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boxX, boxY, boxW, boxH);
+      ctx.clip();
+      const sweepX = boxX - 400 + progress * (boxW + 800);
+      const sheen = ctx.createLinearGradient(sweepX, boxY, sweepX + 280, boxY + boxH);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.5, 'rgba(255,255,255,0.08)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(sweepX, boxY, 320, boxH);
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    // 4. Broadcast tech corner accents
+    ctx.fillStyle = '#e5e5e5';
+    ctx.beginPath();
+    ctx.moveTo(boxX, boxY);
+    ctx.lineTo(boxX + 34, boxY);
+    ctx.lineTo(boxX + 34, boxY + 135);
+    ctx.lineTo(boxX, boxY + 170);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(boxX + boxW, boxY + boxH);
+    ctx.lineTo(boxX + boxW - 34, boxY + boxH);
+    ctx.lineTo(boxX + boxW - 34, boxY + boxH - 135);
+    ctx.lineTo(boxX + boxW, boxY + boxH - 170);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#d0d0d0';
+    ctx.beginPath();
+    ctx.moveTo(boxX + 185, boxY + boxH);
+    ctx.lineTo(boxX + 510, boxY + boxH);
+    ctx.lineTo(boxX + 492, boxY + boxH - 16);
+    ctx.lineTo(boxX + 203, boxY + boxH - 16);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(boxX + 90, boxY + 26, 48, 3);
+    ctx.fillRect(boxX + 190, boxY + 26, 22, 3);
+    ctx.fillRect(boxX + boxW - 140, boxY + 26, 48, 3);
+
+    // 5. Main Headline Text (TRUE pixel-accurate vertical centering)
+    const size = parseInt(fontSizeInput.value, 10);
+    sizeVal.textContent = size;
+    const strokeW = parseInt(strokeWidthInput.value, 10);
+
+    ctx.font = `bold ${size}px "Noto Sans Telugu", "Nirmala UI", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+
+    const rawLines = headlineInput.value.split('\n');
+    while (rawLines.length > 0 && rawLines[0].trim() === '') rawLines.shift();
+    while (rawLines.length > 0 && rawLines[rawLines.length - 1].trim() === '') rawLines.pop();
+    if (rawLines.length === 0) return;
+
+    const lineGap = size * 0.35;
+    const maxTextWidth = boxW - 130;
+
+    const metrics = rawLines.map(line => {
+      const m = ctx.measureText(line);
+      const ascent = m.actualBoundingBoxAscent || size * 0.78;
+      const descent = m.actualBoundingBoxDescent || size * 0.22;
+      return { line, ascent, descent, height: ascent + descent };
+    });
+
+    const totalVisualHeight =
+      metrics.reduce((sum, item) => sum + item.height, 0) +
+      lineGap * (metrics.length - 1);
+
+    let currentTop = boxY + (boxH - totalVisualHeight) / 2;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetX = 3;
+    ctx.shadowOffsetY = 5;
+
+    metrics.forEach(item => {
+      const baselineY = currentTop + item.ascent;
+      if (strokeW > 0) {
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+        ctx.lineWidth = strokeW * 2;
+        ctx.lineJoin = 'round';
+        ctx.strokeText(item.line, W / 2, baselineY, maxTextWidth);
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(item.line, W / 2, baselineY, maxTextWidth);
+      currentTop += item.height + lineGap;
+    });
+    ctx.restore();
+  }
+
+  // --- Speech-to-Text (Voice Typing) ---
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+
+  if (SpeechRecognition) {
+    recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn.classList.add('listening');
+      micBtn.textContent = '🛑 Stop';
+      statusEl.textContent = 'Listening... Speak your headline';
+    };
+
+    recognition.onresult = event => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      headlineInput.value = transcript;
+      drawPlate(-1);
+    };
+
+    recognition.onerror = event => {
+      statusEl.textContent = 'Voice error: ' + event.error;
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      micBtn.classList.remove('listening');
+      micBtn.textContent = '🎤 Speak';
+      if (statusEl.textContent.startsWith('Listening')) {
+        statusEl.textContent = 'Voice text updated.';
+      }
+    };
+
+    micBtn.addEventListener('click', () => {
+      if (isListening) {
+        recognition.stop();
+      } else {
+        recognition.lang = voiceLang.value;
+        recognition.start();
+      }
+    });
+  } else {
+    micBtn.disabled = true;
+    micBtn.textContent = 'No Mic API';
+  }
+
+  function recordFiveSecondVideo() {
+    if (!window.MediaRecorder || !canvas.captureStream) {
+      statusEl.textContent = 'Video recording is not supported in this browser.';
+      return;
+    }
+
+    const candidates = [
+      { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+      { mime: 'video/mp4', ext: 'mp4' },
+      { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+      { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+      { mime: 'video/webm', ext: 'webm' }
+    ];
+
+    const chosen = candidates.find(c => MediaRecorder.isTypeSupported(c.mime)) || { mime: '', ext: 'webm' };
+    const options = chosen.mime ? { mimeType: chosen.mime, videoBitsPerSecond: 5000000 } : { videoBitsPerSecond: 5000000 };
+
+    const stream = canvas.captureStream(30);
+    const recorder = new MediaRecorder(stream, options);
+    const chunks = [];
+
+    recorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    recorder.onstop = () => {
+      const blob = new Blob(chunks, { type: chosen.mime || 'video/webm' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = `breaking-news-${Date.now()}.${chosen.ext}`;
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      videoBtn.disabled = false;
+      saveBtn.disabled = false;
+      statusEl.textContent = `Saved 5s clip as .${chosen.ext.toUpperCase()}`;
+      drawPlate(-1);
+    };
+
+    videoBtn.disabled = true;
+    saveBtn.disabled = true;
+    recorder.start();
+
+    const duration = 5000;
+    const startTime = performance.now();
+
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      drawPlate(progress);
+      statusEl.textContent = `Recording... ${Math.ceil((duration - elapsed) / 1000)}s left`;
+
+      if (elapsed < duration) {
+        requestAnimationFrame(animate);
+      } else {
+        recorder.stop();
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  [headerInput, headlineInput, fontSizeInput, plateColorInput, bgColorInput, strokeWidthInput].forEach(el => {
+    el.addEventListener('input', () => drawPlate(-1));
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    drawPlate(-1);
+    const link = document.createElement('a');
+    link.download = 'breaking-news-' + Date.now() + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  videoBtn.addEventListener('click', recordFiveSecondVideo);
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    headerInput.value = 'BREAKING NEWS';
+    headlineInput.value = 'చెన్నెమ్మ సర్కిల్‌లో కత్తులతో\nపొడిచి హత్య';
+    fontSizeInput.value = 118;
+    plateColorInput.value = '#8f0d14';
+    bgColorInput.value = '#1e5fa8';
+    strokeWidthInput.value = 2;
+    statusEl.textContent = '';
+    drawPlate(-1);
+  });
+
+  drawPlate(-1);
+</script>
+</body>
+</html>
