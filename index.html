@@ -77,6 +77,7 @@
         .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; word-break: break-word; display: block; }
         .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
         .promo-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
+        .img-tag { display: inline-block; background: #ff9500; color: #000; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
         .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
         .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
         .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
@@ -175,10 +176,11 @@
                 <div id="test-player-container" style="display:none;">
                     <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
                     <video id="test-video-player" width="100%" height="250" controls style="display:none; background:#000; object-fit: contain;"></video>
+                    <img id="test-image-player" src="" alt="" style="display:none; width:100%; max-height:250px; object-fit: contain; background:#000;" />
                 </div>
                 <button type="button" class="action-btn test-btn" onclick="testCurrentURL()"><i class="fa-solid fa-magnifying-glass"></i> Test Player</button>
                 
-                <label>Source URL (YouTube, Kick, Twitch, or MP4)</label>
+                <label>Source URL (YouTube, Kick, Twitch, MP4, or Image)</label>
                 <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
                 
                 <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
@@ -278,15 +280,15 @@
                             </div>
                         </div>
                         <label style="margin-top: 8px;">Frame Background URL (PNG / Image / Video)</label>
-                        <textarea id="input-s2-frame-url" placeholder="Paste background frame image URL..." rows="2"></textarea>
+                        <textarea id="input-s2-frame-url" placeholder="Paste background frame image or video URL..." rows="2"></textarea>
                         <button type="button" class="slim-btn" style="background: #0a84ff;" onclick="saveStyle2FrameUrl(this)"><i class="fa-solid fa-save"></i> Save Frame Overlay</button>
                     </div>
 
                     <!-- News Clips Add & List -->
                     <div class="s2-section-box">
                         <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List (#1 = News Promo)</div>
-                        <label>Clip Video URL (YouTube, Twitch, Kick, or MP4)</label>
-                        <textarea id="input-s2-clip-url" placeholder="Paste news clip link here..." rows="2"></textarea>
+                        <label>Clip Video / Image URL (YouTube, Twitch, Kick, MP4, or Image)</label>
+                        <textarea id="input-s2-clip-url" placeholder="Paste news clip video or image link here..." rows="2"></textarea>
                         <button type="button" class="slim-btn" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
                         <div id="s2-clips-list" style="margin-top: 12px;">
                             <p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>
@@ -305,8 +307,8 @@
             </div>
 
             <div id="form-promo" class="form-group">
-                <label>Promo Image URL</label>
-                <textarea id="new-promo-url" placeholder="Paste Image link here..." rows="2"></textarea>
+                <label>Promo Image / Video URL</label>
+                <textarea id="new-promo-url" placeholder="Paste Image or Video link here..." rows="2"></textarea>
             </div>
 
             <div id="form-controls" class="form-group">
@@ -584,6 +586,50 @@ NEWS</textarea>
         if (!localDeviceId) {
             localDeviceId = 'DEV-' + Math.random().toString(36).substr(2, 10) + Date.now().toString(36);
             localStorage.setItem('mytv_device_id', localDeviceId);
+        }
+
+        /* Convert Dropbox share URLs (?dl=0 / ?dl=1) to inline direct links (?raw=1) for images & videos */
+        function normalizeDirectMediaUrl(url) {
+            const raw = (url || '').trim();
+            if (!raw) return '';
+            try {
+                const parsed = new URL(raw);
+                const host = parsed.hostname.toLowerCase();
+                if (host === 'www.dropbox.com' || host === 'dropbox.com') {
+                    parsed.searchParams.delete('dl');
+                    parsed.searchParams.set('raw', '1');
+                    return parsed.toString();
+                }
+                if (host.endsWith('dropboxusercontent.com')) {
+                    parsed.searchParams.delete('dl');
+                    return parsed.toString();
+                }
+            } catch (e) {}
+            return raw;
+        }
+
+        function isDirectVideoFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
+        }
+
+        function isDirectImageFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
         }
 
         function normalizeHexColor(val, fallback = '#ffd700') {
@@ -988,12 +1034,17 @@ NEWS</textarea>
                 updatePayload.style2_host_count = count;
                 updatePayload.style2_hosts = rawList;
 
-                const frameUrl = (document.getElementById('input-s2-frame-url')?.value || '').trim();
+                const frameInput = document.getElementById('input-s2-frame-url');
+                const frameUrl = normalizeDirectMediaUrl(frameInput ? frameInput.value.trim() : '');
+                if (frameInput && frameInput.value.trim() !== frameUrl) {
+                    frameInput.value = frameUrl;
+                    autoResizeTextarea(frameInput);
+                }
                 const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
                 const showBorder = document.getElementById('chk-s2-show-border')?.checked !== false;
                 const borderColor = normalizeHexColor(document.getElementById('input-s2-border-color')?.value, '#ffd700');
 
-                // Fetch 1st clip (News Promo) from list
+                // Fetch 1st clip (News Promo) from list (keep exact stored URL for DB matching)
                 const { data: clips } = await db
                     .from('live_style2_clips')
                     .select('*')
@@ -1206,7 +1257,11 @@ NEWS</textarea>
         window.saveStyle2FrameUrl = async function(btnEl) {
             if (!activeOperator) return;
             const frameInput = document.getElementById('input-s2-frame-url');
-            const frameUrl = frameInput ? frameInput.value.trim() : '';
+            const frameUrl = normalizeDirectMediaUrl(frameInput ? frameInput.value.trim() : '');
+            if (frameInput && frameInput.value.trim() !== frameUrl) {
+                frameInput.value = frameUrl;
+                autoResizeTextarea(frameInput);
+            }
 
             const { error } = await db
                 .from('operators')
@@ -1247,16 +1302,17 @@ NEWS</textarea>
                 return;
             }
 
-            let html = '<table><thead><tr><th style="width:40px;">#</th><th>Video Link</th><th style="width:90px;">Actions</th></tr></thead><tbody>';
+            let html = '<table><thead><tr><th style="width:40px;">#</th><th>Media Link</th><th style="width:90px;">Actions</th></tr></thead><tbody>';
             data.forEach((item, index) => {
                 const safeUrl = btoa(encodeURIComponent(item.url || ''));
                 const isPlaying = activeStyle2ShowVideo && activeStyle2ClipUrl && item.url === activeStyle2ClipUrl;
                 const rowStyle = isPlaying ? 'background: rgba(40, 167, 69, 0.18);' : '';
                 const firstCellStyle = isPlaying ? 'box-shadow: inset 4px 0 0 #28a745; font-weight: 800;' : 'font-weight: 700;';
                 const promoBadge = index === 0 ? '<span class="promo-tag">NEWS PROMO</span>' : '';
+                const imgBadge = isDirectImageFile(item.url) ? '<span class="img-tag">IMG</span>' : '';
                 const playingBadge = isPlaying ? '<span class="now-playing-tag">PLAYING</span>' : '';
-                const badgesHtml = (promoBadge || playingBadge) ? `<div>${promoBadge}${playingBadge}</div>` : '';
-                const cleanText = (item.url || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const badgesHtml = (promoBadge || imgBadge || playingBadge) ? `<div>${promoBadge}${imgBadge}${playingBadge}</div>` : '';
+                const cleanText = (item.url || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 html += `<tr style="${rowStyle}">
                     <td style="${firstCellStyle}">${index + 1}</td>
                     <td><div class="clip-url-cell" title="${cleanText}">${cleanText}</div>${badgesHtml}</td>
@@ -1275,11 +1331,11 @@ NEWS</textarea>
             const clipInput = document.getElementById('input-s2-clip-url');
             const rawUrl = clipInput ? clipInput.value.trim() : '';
             if (!rawUrl) {
-                alert("Please paste a video URL first.");
+                alert("Please paste a video or image URL first.");
                 return;
             }
 
-            const finalUrl = buildTwitchPlayableUrl(rawUrl) || rawUrl;
+            const finalUrl = buildTwitchPlayableUrl(rawUrl) || normalizeDirectMediaUrl(rawUrl);
             const { error } = await db
                 .from('live_style2_clips')
                 .insert([{ operator_code: activeOperator, url: finalUrl }]);
@@ -1304,7 +1360,7 @@ NEWS</textarea>
             }
         };
 
-        // Play button in list -> show Stacked Hosts + News Clips box (split) and autoplay clip
+        // Play button in list -> show Hosts + News Clips box (split) and play video / show image
         window.playStyle2Clip = async function(safeUrl) {
             if (!activeOperator) return;
             const clipUrl = decodeURIComponent(atob(safeUrl));
@@ -1329,7 +1385,9 @@ NEWS</textarea>
                 statusBadge.style.display = 'block';
                 statusBadge.style.backgroundColor = '#28a745';
                 statusBadge.style.color = '#fff';
-                statusBadge.innerText = 'Playing clip in Live Debate + News Clips split view!';
+                statusBadge.innerText = isDirectImageFile(clipUrl)
+                    ? 'Showing image in Live Debate + News Clips split view!'
+                    : 'Playing clip in Live Debate + News Clips split view!';
                 setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
             }
         };
@@ -1556,7 +1614,7 @@ NEWS</textarea>
                 return;
             }
             
-            if (url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv') || url.toLowerCase().includes('kick.com')) {
+            if (isDirectImageFile(url) || url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv') || url.toLowerCase().includes('kick.com')) {
                 inputDuration.value = "00:00:00"; 
                 inputDuration.dispatchEvent(new Event('input'));
                 return;
@@ -1566,7 +1624,7 @@ NEWS</textarea>
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) { 
                 fetchYoutubeDuration(ytMatch[1]); 
             } else {
-                fetchHTML5VideoDuration(url);
+                fetchHTML5VideoDuration(normalizeDirectMediaUrl(url));
             }
         });
 
@@ -1703,9 +1761,11 @@ NEWS</textarea>
 
         window.testCurrentURL = () => {
             const url = inputUrl.value.trim(); if(!url) return;
+            const directUrl = normalizeDirectMediaUrl(url);
             const container = document.getElementById('test-player-container'); 
             const iframePlayer = document.getElementById('test-player');
             const videoPlayer = document.getElementById('test-video-player');
+            const imagePlayer = document.getElementById('test-image-player');
             
             container.style.display = 'block';
             
@@ -1717,6 +1777,7 @@ NEWS</textarea>
                 videoPlayer.style.display = 'none';
                 videoPlayer.pause();
                 videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`; 
@@ -1724,6 +1785,7 @@ NEWS</textarea>
                 videoPlayer.style.display = 'none';
                 videoPlayer.pause();
                 videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
 
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = kickEmbed;
@@ -1731,15 +1793,28 @@ NEWS</textarea>
                 videoPlayer.style.display = 'none';
                 videoPlayer.pause();
                 videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
 
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = twitchEmbed;
+            } else if (isDirectImageFile(directUrl)) {
+                iframePlayer.style.display = 'none';
+                iframePlayer.src = '';
+                videoPlayer.style.display = 'none';
+                videoPlayer.pause();
+                videoPlayer.src = '';
+
+                if (imagePlayer) {
+                    imagePlayer.style.display = 'block';
+                    imagePlayer.src = directUrl;
+                }
             } else { 
                 iframePlayer.style.display = 'none';
                 iframePlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 
                 videoPlayer.style.display = 'block';
-                videoPlayer.src = url;
+                videoPlayer.src = directUrl;
                 videoPlayer.play().catch(e => console.log('Auto-play blocked or error in test player', e));
             }
         };
@@ -2115,7 +2190,10 @@ NEWS</textarea>
                 dataList.innerHTML = '';
                 (data || []).forEach(item => {
                     if (currentTable === 'slider_playlist') {
-                        const mediaPreview = `<img src="${item.image}" style="width:100%; height:auto; border-radius:4px; display:block;">`;
+                        const directPromoUrl = normalizeDirectMediaUrl(item.image || '');
+                        const mediaPreview = isDirectVideoFile(directPromoUrl)
+                            ? `<video src="${directPromoUrl}" controls muted style="width:100%; height:auto; border-radius:4px; display:block; background:#000;"></video>`
+                            : `<img src="${directPromoUrl}" style="width:100%; height:auto; border-radius:4px; display:block;">`;
                         const safeImage = btoa(encodeURIComponent(item.image || ''));
                         dataList.appendChild(renderCard(item.id, mediaPreview, `editPromo(${item.id}, '${safeImage}')`));
                     } else {
@@ -2154,8 +2232,8 @@ NEWS</textarea>
                     show_promo: document.getElementById('chk-promo').checked, 
                     show_breaking: document.getElementById('chk-breaking').checked, 
                     show_apts: document.getElementById('chk-apts').checked, 
-                    logo_news_url: document.getElementById('input-logo-news').value || 'news.png', 
-                    logo_channel_url: document.getElementById('input-logo-channel').value || 'logo.png',
+                    logo_news_url: normalizeDirectMediaUrl(document.getElementById('input-logo-news').value) || 'news.png', 
+                    logo_channel_url: normalizeDirectMediaUrl(document.getElementById('input-logo-channel').value) || 'logo.png',
                     logo_x: parseInt(document.getElementById('pos_logo_x').value) || 0, 
                     logo_y: parseInt(document.getElementById('pos_logo_y').value) || 0,
                     logo1_x: parseInt(document.getElementById('pos_logo1_x').value) || 0, 
@@ -2179,8 +2257,8 @@ NEWS</textarea>
                     clock_w: parseInt(document.getElementById('clock_w').value) || 260, 
                     brk_box_w: parseInt(document.getElementById('brk_box_w').value) || 280,
                     apts_box_w: parseInt(document.getElementById('apts_box_w').value) || 280, 
-                    ticker1_media: document.getElementById('ticker1_media').value, 
-                    brk_box_media: document.getElementById('brk_box_media').value,
+                    ticker1_media: normalizeDirectMediaUrl(document.getElementById('ticker1_media').value), 
+                    brk_box_media: normalizeDirectMediaUrl(document.getElementById('brk_box_media').value),
                     intro_size: parseInt(document.getElementById('intro_size').value) || 44, 
                     brk_box_size: parseInt(document.getElementById('brk_box_size').value) || 32,
                     apts_box_size: parseInt(document.getElementById('apts_box_size').value) || 32, 
@@ -2213,7 +2291,7 @@ NEWS</textarea>
                     bg_tick2_1: document.getElementById('bg_tick2_transparent').checked ? 'transparent' : document.getElementById('bg_tick2_1').value, 
                     bg_tick2_2: document.getElementById('bg_tick2_transparent').checked ? 'transparent' : document.getElementById('bg_tick2_2').value,
                     bg_apts_1: document.getElementById('bg_apts_transparent').checked ? 'transparent' : document.getElementById('bg_apts_1').value, 
-                    bg_apts_2: document.getElementById('bg_apts_2').value ? (document.getElementById('bg_apts_transparent').checked ? 'transparent' : document.getElementById('bg_apts_2').value) : 'transparent'
+                    bg_apts_2: document.getElementById('bg_apts_transparent').checked ? 'transparent' : document.getElementById('bg_apts_2').value
                 };
                 const { data } = await db.from('overlay_settings').select('id').eq('operator_code', activeOperator).maybeSingle();
                 if(data) await db.from('overlay_settings').update(payload).eq('operator_code', activeOperator); 
@@ -2225,13 +2303,13 @@ NEWS</textarea>
             let payload = { operator_code: activeOperator };
             if (currentTable === 'url_playlist') { 
                 const rawUrl = inputUrl.value.trim();
-                payload.url = buildTwitchPlayableUrl(rawUrl) || rawUrl; 
+                payload.url = buildTwitchPlayableUrl(rawUrl) || normalizeDirectMediaUrl(rawUrl); 
                 payload.start = inputStart.value; 
                 payload.duration = inputDuration.value; 
                 payload.end = inputEnd.value; 
                 payload.name = document.getElementById('input-name').value;
             } else if (currentTable === 'slider_playlist') {
-                payload.image = document.getElementById('new-promo-url').value;
+                payload.image = normalizeDirectMediaUrl(document.getElementById('new-promo-url').value);
             } else { 
                 const inTxt = document.getElementById('input-text');
                 if (inTxt) payload.text = inTxt.value; 
@@ -2286,6 +2364,7 @@ NEWS</textarea>
             const tpContainer = document.getElementById('test-player-container'); if(tpContainer) tpContainer.style.display = 'none'; 
             const tPlayer = document.getElementById('test-player'); if(tPlayer) tPlayer.src = ''; 
             const vPlayer = document.getElementById('test-video-player'); if(vPlayer) { vPlayer.pause(); vPlayer.src = ''; }
+            const iPlayer = document.getElementById('test-image-player'); if(iPlayer) { iPlayer.style.display = 'none'; iPlayer.removeAttribute('src'); }
             const liveIframe2 = document.getElementById('live-preview-iframe-s2'); if(liveIframe2) liveIframe2.src = '';
         }
         
