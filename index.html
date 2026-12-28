@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MY TV PLAYOUT</title>
+    <title>Channel Manager</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://www.youtube.com/iframe_api"></script>
-    <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 
     <style>
         :root { --bg-black: #121212; --bg-dark-gray: #1a1a1a; --bg-card: #222222; --accent-red: #ff0000; --text-main: #ffffff; --text-muted: #a1a1a6; --border-color: #333333; }
@@ -32,13 +31,6 @@
         .tabs-container::-webkit-scrollbar { display: none; }
         .tab-btn { padding: 12px 16px; background-color: transparent; border: none; color: var(--text-muted); cursor: pointer; font-weight: 800; font-size: 15px; border-radius: 8px 8px 0 0; white-space: nowrap; transition: 0.2s;}
         .tab-btn.active { background-color: var(--accent-red); color: #ffffff; }
-
-        .sub-tabs-container { display: flex; overflow-x: auto; gap: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; padding-bottom: 10px; scrollbar-width: none; }
-        .sub-tabs-container::-webkit-scrollbar { display: none; }
-        .sub-tab-btn { padding: 8px 14px; background-color: #151517; border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; font-weight: 700; font-size: 13px; border-radius: 6px; white-space: nowrap; transition: 0.2s; }
-        .sub-tab-btn.active { background-color: var(--accent-red); border-color: var(--accent-red); color: #ffffff; }
-        .live-sub-group { display: none; flex-direction: column; }
-        .live-sub-group.active { display: flex; }
         
         .admin-card { background-color: var(--bg-card); border-radius: 12px; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); display: flex; flex-direction: column; }
         .full-height { max-height: none !important; overflow-y: visible !important; }
@@ -63,65 +55,27 @@
         #master-save-wrapper { width: 100%; margin-top: 5px; margin-bottom: 5px; }
         label { display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; margin-left: 2px; }
         
-        input[type="text"], input[type="number"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
+        input[type="text"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
         textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 44px; }
 
         .action-btn { width: 100%; padding: 14px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size:15px; cursor: pointer; transition: background-color 0.3s ease; }
-        .slim-btn { width: 100%; padding: 9px 8px; background-color: var(--accent-red); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color 0.3s ease; }
-        .live-btn-row { display: flex; gap: 8px; }
         .test-btn { background-color: #2c2c2e; margin-bottom: 10px; } .test-btn:hover { background-color: #3a3a3c; }
         
         .table-wrapper { width: 100%; } 
         table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
         th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
-        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; word-break: break-word; display: block; }
-        .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
-        .promo-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
-        .img-tag { display: inline-block; background: #ff9500; color: #000; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
-        .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
-        .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
+        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; text-decoration: none; word-break: break-word;}
+        .name-text:hover { text-decoration: underline; }
+        .btn-sm { padding: 6px 12px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
         .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
         
         .status-badge { text-align: center; font-weight: 600; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
         .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
         .checkbox-group input { width: 16px; height: 16px; accent-color: var(--accent-red); cursor: pointer; }
-        .toggle-badge { background: #1a1a1c; border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+        .toggle-badge { background: #222; border: 1px solid #444; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
         .toggle-badge span { font-size: 13px; font-weight: 700; color: #fff; }
-        .toggle-badge input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-red); cursor: pointer; }
-
-        .border-color-box { background: #1a1a1c; border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
-        .border-color-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-        .border-color-header > span:first-child { font-size: 13px; font-weight: 700; color: #fff; }
-        .border-saved-msg { font-size: 11px; font-weight: 700; color: #28a745; display: none; }
-        .color-palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        .color-swatch { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #555; cursor: pointer; padding: 0; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
-        .color-swatch:hover { transform: scale(1.08); }
-        .color-swatch.active { border-color: #ffffff; box-shadow: 0 0 0 2px var(--accent-red); transform: scale(1.08); }
-        .border-color-picker-row { display: flex; align-items: center; gap: 10px; }
-        .border-color-picker { width: 48px !important; height: 34px !important; margin-bottom: 0 !important; flex-shrink: 0; }
-        .border-hex-badge { font-family: monospace; font-size: 13px; font-weight: 700; color: #fff; background: #111; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; letter-spacing: 0.5px; }
-        .border-picker-hint { font-size: 11px; color: var(--text-muted); }
-
-        .focus-switch-box { background: #151517; border: 1px solid #3a3a3c; border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-        .focus-label { font-size: 12px; font-weight: 800; color: #888; transition: 0.2s; flex: 1; }
-        .focus-label.right { text-align: right; }
-        .focus-label.active { color: #28a745; }
-        .switch-pill { position: relative; display: inline-block; width: 54px; height: 28px; flex-shrink: 0; }
-        .switch-pill input { opacity: 0; width: 0; height: 0; }
-        .switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #0a84ff; transition: .3s; border-radius: 28px; }
-        .switch-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
-        .switch-pill input:checked + .switch-slider { background-color: #28a745; }
-        .switch-pill input:checked + .switch-slider:before { transform: translateX(26px); }
-
-        .s2-section-box { background: #151517; border: 1px solid #333; border-radius: 10px; padding: 12px; margin-top: 12px; }
-        .s2-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.5px; }
-        .clip-url-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ddd; font-size: 12px; }
         
         #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 2px solid var(--border-color); background: #000; }
-        .live-preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
-        .live-preview-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
-        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 7px; border-radius: 7px; margin-top: 8px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
-        .live-status-pill.on { background: rgba(40, 167, 69, 0.2); border-color: #28a745; color: #28a745; }
         h3 { font-size: 15px; margin-top: 0px; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 12px; color: #fff;}
         .input-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; } 
         .input-row > div { flex: 1; min-width: 110px; }
@@ -163,7 +117,6 @@
 
         <div class="tabs-container">
             <button type="button" class="tab-btn active" onclick="switchTab('url_playlist', this, 'video')"><i class="fa-solid fa-play"></i> Video Schedule</button>
-            <button type="button" class="tab-btn" onclick="switchTab('live_preview', this, 'live')"><i class="fa-solid fa-tower-broadcast"></i> Live</button>
             <button type="button" class="tab-btn" onclick="switchTab('apts_text', this, 'text')"><i class="fa-solid fa-bolt"></i> News</button>
             <button type="button" class="tab-btn" onclick="switchTab('slider_text', this, 'text')"><i class="fa-solid fa-message"></i> Breaking Alert</button>
             <button type="button" class="tab-btn" onclick="switchTab('slider_playlist', this, 'promo')"><i class="fa-solid fa-images"></i> Top Promo</button>
@@ -174,13 +127,26 @@
             
             <div id="form-video" class="form-group active">
                 <div id="test-player-container" style="display:none;">
-                    <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+                    <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allowfullscreen></iframe>
                     <video id="test-video-player" width="100%" height="250" controls style="display:none; background:#000; object-fit: contain;"></video>
-                    <img id="test-image-player" src="" alt="" style="display:none; width:100%; max-height:250px; object-fit: contain; background:#000;" />
                 </div>
                 <button type="button" class="action-btn test-btn" onclick="testCurrentURL()"><i class="fa-solid fa-magnifying-glass"></i> Test Player</button>
+
+                <div style="background:#151517; border:1px dashed #444; border-radius:8px; padding:10px; margin-bottom:12px;">
+                    <label><i class="fa-solid fa-wand-magic-sparkles"></i> AI Voice 24-Hour Scheduler</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="voice-prompt-input" placeholder="e.g. telugu songs, comedy scenes, old movies" style="margin-bottom:0;">
+                        <button type="button" id="mic-btn" class="action-btn" style="width:auto; padding:0 16px; background:#0a84ff;" onclick="startVoiceSchedule()">
+                            <i class="fa-solid fa-microphone"></i>
+                        </button>
+                        <button type="button" id="gen-24h-btn" class="action-btn" style="width:auto; padding:0 14px; background:#28a745; white-space:nowrap;" onclick="generate24HourSchedule()">
+                            Build 24h
+                        </button>
+                    </div>
+                    <div id="ai-schedule-status" style="font-size:11px; color:#aaa; margin-top:6px; display:none;"></div>
+                </div>
                 
-                <label>Source URL (YouTube, Kick, Twitch, MP4, or Image)</label>
+                <label>Source URL (YouTube or MP4)</label>
                 <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
                 
                 <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
@@ -202,101 +168,6 @@
                 </div>
             </div>
 
-            <div id="form-live" class="form-group">
-                <div class="sub-tabs-container">
-                    <button type="button" class="sub-tab-btn active" onclick="switchLiveSubTab('style2', this)">Style 2</button>
-                </div>
-
-                <!-- STYLE 2 ONLY -->
-                <div id="live-sub-style2" class="live-sub-group active">
-                    <label>Number of Live Username Inputs (1 - 8 Max)</label>
-                    <input type="number" id="input-s2-host-count" min="1" max="8" value="1" oninput="handleStyle2CountChange(this.value, false)" onchange="handleStyle2CountChange(this.value, true)" onblur="handleStyle2CountChange(this.value, true)">
-
-                    <div id="s2-hosts-inputs-container">
-                        <label>Kick Username 1 (Host)</label>
-                        <input type="text" id="input-live-kick-s2-0" class="s2-host-input" data-index="0" placeholder="Enter Kick username 1...">
-                    </div>
-
-                    <div class="live-btn-row" style="margin-bottom: 10px;">
-                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-video"></i> Camera Preview</button>
-                        <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview()"><i class="fa-solid fa-tv"></i> Channel Preview</button>
-                    </div>
-                    <div id="live-preview-container-s2" class="live-preview-box">
-                        <iframe id="live-preview-iframe-s2" src="" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
-                    </div>
-                    <div class="live-btn-row" style="margin-top: 10px;">
-                        <button type="button" id="btn-start-live-s2" class="slim-btn" style="flex: 1; background: #28a745;" onclick="setLiveStream(true)"><i class="fa-solid fa-play"></i> Start Live</button>
-                        <button type="button" id="btn-stop-live-s2" class="slim-btn" style="flex: 1; background: #ff453a;" onclick="setLiveStream(false)"><i class="fa-solid fa-stop"></i> Stop Live</button>
-                        <button type="button" id="btn-update-hosts-s2" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="saveStyle2HostsOnly(this)"><i class="fa-solid fa-users"></i> Update Hosts</button>
-                    </div>
-                    <div id="live-status-pill-s2" class="live-status-pill">Live Status: OFF</div>
-
-                    <!-- Full Frame Focus Toggle Switch -->
-                    <div class="focus-switch-box">
-                        <span id="lbl-focus-host" class="focus-label active"><i class="fa-solid fa-user-tie"></i> Host Full</span>
-                        <label class="switch-pill" style="margin:0;">
-                            <input type="checkbox" id="chk-s2-focus" onchange="toggleStyle2Focus(this.checked)">
-                            <span class="switch-slider"></span>
-                        </label>
-                        <span id="lbl-focus-video" class="focus-label right"><i class="fa-solid fa-film"></i> Clips Full</span>
-                    </div>
-
-                    <!-- Display Checkboxes, Border Color & Background Frame Image -->
-                    <div class="s2-section-box">
-                        <div class="s2-section-title"><i class="fa-solid fa-layer-group"></i> Channel Display Controls</div>
-                        <div class="toggle-badge">
-                            <span>Show Video Player (iframe)</span>
-                            <input type="checkbox" id="chk-s2-show-video" checked onchange="toggleStyle2ShowVideo(this.checked)">
-                        </div>
-                        <div class="toggle-badge">
-                            <span>Show Frame Overlay (Background)</span>
-                            <input type="checkbox" id="chk-s2-show-frame" checked onchange="updateStyle2Setting('style2_show_frame', this.checked)">
-                        </div>
-                        <div class="toggle-badge">
-                            <span>Show Box Borders</span>
-                            <input type="checkbox" id="chk-s2-show-border" checked onchange="updateStyle2Setting('style2_show_border', this.checked)">
-                        </div>
-                        <div class="border-color-box">
-                            <div class="border-color-header">
-                                <span>Border Color</span>
-                                <span id="s2-border-saved-msg" class="border-saved-msg"><i class="fa-solid fa-check"></i> Saved!</span>
-                            </div>
-                            <div class="color-palette" id="s2-border-palette">
-                                <button type="button" class="color-swatch active" data-color="#ffd700" style="background:#ffd700;" title="Gold / Yellow" onclick="saveStyle2BorderColor('#ffd700')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff0000" style="background:#ff0000;" title="Red" onclick="saveStyle2BorderColor('#ff0000')"></button>
-                                <button type="button" class="color-swatch" data-color="#0a84ff" style="background:#0a84ff;" title="Blue" onclick="saveStyle2BorderColor('#0a84ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan" onclick="saveStyle2BorderColor('#00e5ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#28a745" style="background:#28a745;" title="Green" onclick="saveStyle2BorderColor('#28a745')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff9500" style="background:#ff9500;" title="Orange" onclick="saveStyle2BorderColor('#ff9500')"></button>
-                                <button type="button" class="color-swatch" data-color="#9146ff" style="background:#9146ff;" title="Purple" onclick="saveStyle2BorderColor('#9146ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff2e93" style="background:#ff2e93;" title="Pink" onclick="saveStyle2BorderColor('#ff2e93')"></button>
-                                <button type="button" class="color-swatch" data-color="#ffffff" style="background:#ffffff;" title="White" onclick="saveStyle2BorderColor('#ffffff')"></button>
-                                <button type="button" class="color-swatch" data-color="#000000" style="background:#000000;" title="Black" onclick="saveStyle2BorderColor('#000000')"></button>
-                            </div>
-                            <div class="border-color-picker-row">
-                                <input type="color" id="input-s2-border-color" class="border-color-picker" value="#ffd700" oninput="onStyle2BorderColorInput(this.value)" onchange="saveStyle2BorderColor(this.value)">
-                                <span id="s2-border-hex" class="border-hex-badge">#FFD700</span>
-                                <span class="border-picker-hint">Custom color picker</span>
-                            </div>
-                        </div>
-                        <label style="margin-top: 8px;">Frame Background URL (PNG / Image / Video)</label>
-                        <textarea id="input-s2-frame-url" placeholder="Paste background frame image or video URL..." rows="2"></textarea>
-                        <button type="button" class="slim-btn" style="background: #0a84ff;" onclick="saveStyle2FrameUrl(this)"><i class="fa-solid fa-save"></i> Save Frame Overlay</button>
-                    </div>
-
-                    <!-- News Clips Add & List -->
-                    <div class="s2-section-box">
-                        <div class="s2-section-title"><i class="fa-solid fa-clapperboard"></i> News Clips List (#1 = News Promo)</div>
-                        <label>Clip Video / Image URL (YouTube, Twitch, Kick, MP4, or Image)</label>
-                        <textarea id="input-s2-clip-url" placeholder="Paste news clip video or image link here..." rows="2"></textarea>
-                        <button type="button" class="slim-btn" onclick="saveStyle2Clip(this)"><i class="fa-solid fa-save"></i> Save Clip</button>
-                        <div id="s2-clips-list" style="margin-top: 12px;">
-                            <p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
             <div id="form-text" class="form-group">
                 <div id="cat-input-container" style="display:none; margin-bottom:10px;">
                     <label>Category (e.g. Local News, State News)</label>
@@ -307,8 +178,8 @@
             </div>
 
             <div id="form-promo" class="form-group">
-                <label>Promo Image / Video URL</label>
-                <textarea id="new-promo-url" placeholder="Paste Image or Video link here..." rows="2"></textarea>
+                <label>Promo Image URL</label>
+                <textarea id="new-promo-url" placeholder="Paste Image link here..." rows="2"></textarea>
             </div>
 
             <div id="form-controls" class="form-group">
@@ -570,85 +441,14 @@ NEWS</textarea>
         const supabaseKey = 'sb_publishable_R-ik0luMifvjFakpfDr3cA_8kIGVVQP';
         const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
-        const MAX_STYLE2_HOSTS = 8;
         let activeOperator = null;
         let currentTable = 'url_playlist'; 
         let editId = null;
-        let activeInstantUrl = null;
-        let activeStyle2ClipUrl = null;
-        let activeStyle2ShowVideo = false;
-        let activeStyle2BorderColor = '#ffd700';
-        let borderSavedTimer = null;
-        let style2HostsCache = [''];
-        let liveRealtimeChannel = null;
         let localDeviceId = localStorage.getItem('mytv_device_id');
 
         if (!localDeviceId) {
             localDeviceId = 'DEV-' + Math.random().toString(36).substr(2, 10) + Date.now().toString(36);
             localStorage.setItem('mytv_device_id', localDeviceId);
-        }
-
-        /* Convert Dropbox share URLs (?dl=0 / ?dl=1) to inline direct links (?raw=1) for images & videos */
-        function normalizeDirectMediaUrl(url) {
-            const raw = (url || '').trim();
-            if (!raw) return '';
-            try {
-                const parsed = new URL(raw);
-                const host = parsed.hostname.toLowerCase();
-                if (host === 'www.dropbox.com' || host === 'dropbox.com') {
-                    parsed.searchParams.delete('dl');
-                    parsed.searchParams.set('raw', '1');
-                    return parsed.toString();
-                }
-                if (host.endsWith('dropboxusercontent.com')) {
-                    parsed.searchParams.delete('dl');
-                    return parsed.toString();
-                }
-            } catch (e) {}
-            return raw;
-        }
-
-        function isDirectVideoFile(url) {
-            if (!url) return false;
-            const clean = normalizeDirectMediaUrl(url);
-            try {
-                const parsed = new URL(clean);
-                if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(parsed.pathname)) return true;
-            } catch (e) {
-                if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true;
-            }
-            return false;
-        }
-
-        function isDirectImageFile(url) {
-            if (!url) return false;
-            const clean = normalizeDirectMediaUrl(url);
-            try {
-                const parsed = new URL(clean);
-                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(parsed.pathname)) return true;
-            } catch (e) {
-                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true;
-            }
-            return false;
-        }
-
-        function normalizeHexColor(val, fallback = '#ffd700') {
-            const raw = String(val || '').trim().toLowerCase();
-            return /^#[0-9a-f]{6}$/.test(raw) ? raw : fallback;
-        }
-
-        function syncBorderColorUI(color) {
-            const hex = normalizeHexColor(color, '#ffd700');
-            const picker = document.getElementById('input-s2-border-color');
-            if (picker && picker.value.toLowerCase() !== hex) {
-                picker.value = hex;
-            }
-            const hexBadge = document.getElementById('s2-border-hex');
-            if (hexBadge) hexBadge.textContent = hex.toUpperCase();
-            document.querySelectorAll('#s2-border-palette .color-swatch').forEach(btn => {
-                const btnCol = (btn.getAttribute('data-color') || '').toLowerCase();
-                btn.classList.toggle('active', btnCol === hex);
-            });
         }
 
         function getBg(id1, id2, chkId) {
@@ -658,780 +458,6 @@ NEWS</textarea>
             const c2 = document.getElementById(id2) ? document.getElementById(id2).value : '#000';
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
         }
-
-        function getSeededShuffle(arr, seed) {
-            const res = arr.slice();
-            let s = (seed + 1) * 9301 + 49297;
-            for (let i = res.length - 1; i > 0; i--) {
-                s = (s * 9301 + 49297) % 233280;
-                const j = Math.floor((s / 233280) * (i + 1));
-                [res[i], res[j]] = [res[j], res[i]];
-            }
-            return res;
-        }
-
-        function extractKickUsername(input) {
-            const raw = (input || '').trim();
-            if (!raw) return '';
-            if (raw.toLowerCase().includes('kick.com')) {
-                try {
-                    const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                    const parts = parsed.pathname.split('/').filter(Boolean);
-                    if (parts.length > 0) return parts[0];
-                } catch (e) {}
-            }
-            return raw.replace(/^@/, '');
-        }
-
-        function buildKickEmbedUrl(input, allowPlainChannel = false) {
-            const raw = (input || '').trim();
-            if (!raw) return null;
-
-            if (raw.toLowerCase().includes('kick.com')) {
-                const username = extractKickUsername(raw);
-                if (username) {
-                    return `https://player.kick.com/${encodeURIComponent(username)}?autoplay=true&muted=false`;
-                }
-            }
-
-            if (allowPlainChannel) {
-                const username = extractKickUsername(raw);
-                if (username) {
-                    return `https://player.kick.com/${encodeURIComponent(username)}?autoplay=true&muted=false`;
-                }
-            }
-
-            return null;
-        }
-
-        function extractTwitchVodId(raw) {
-            if (!raw || !raw.toLowerCase().includes('twitch.tv')) return null;
-            try {
-                const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                if (parsed.searchParams.has('video')) {
-                    return parsed.searchParams.get('video').replace(/^v/i, '');
-                }
-                const vodMatch = parsed.pathname.match(/\/(?:videos|v)\/(\d+)/i);
-                if (vodMatch && vodMatch[1]) return vodMatch[1];
-            } catch (e) {}
-            return null;
-        }
-
-        function buildTwitchPlayableUrl(raw) {
-            const vodId = extractTwitchVodId(raw);
-            if (!vodId) return null;
-            const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-            return `https://player.twitch.tv/?video=v${encodeURIComponent(vodId)}&parent=${parentHost}`;
-        }
-
-        function buildTwitchEmbedUrl(input, allowPlainChannel = false) {
-            const raw = (input || '').trim();
-            if (!raw) return null;
-            const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-
-            const vodId = extractTwitchVodId(raw);
-            if (vodId) {
-                return `https://player.twitch.tv/?video=v${encodeURIComponent(vodId)}&parent=${parentHost}&autoplay=true&muted=false`;
-            }
-
-            if (raw.toLowerCase().includes('twitch.tv')) {
-                try {
-                    const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                    if (parsed.searchParams.has('channel')) {
-                        const ch = parsed.searchParams.get('channel');
-                        return `https://player.twitch.tv/?channel=${encodeURIComponent(ch)}&parent=${parentHost}&autoplay=true&muted=false`;
-                    }
-                    const pathParts = parsed.pathname.split('/').filter(Boolean);
-                    if (pathParts.length > 0 && pathParts[0].toLowerCase() !== 'videos' && pathParts[0].toLowerCase() !== 'v') {
-                        return `https://player.twitch.tv/?channel=${encodeURIComponent(pathParts[0])}&parent=${parentHost}&autoplay=true&muted=false`;
-                    }
-                } catch (e) {}
-            }
-
-            if (allowPlainChannel) {
-                return `https://player.twitch.tv/?channel=${encodeURIComponent(raw)}&parent=${parentHost}&autoplay=true&muted=false`;
-            }
-
-            return null;
-        }
-
-        function clampHostCount(val) {
-            const parsed = parseInt(val, 10);
-            if (isNaN(parsed) || parsed < 1) return 1;
-            if (parsed > MAX_STYLE2_HOSTS) return MAX_STYLE2_HOSTS;
-            return parsed;
-        }
-
-        function parseStyle2Hosts(data) {
-            let list = [];
-            if (data && data.style2_hosts) {
-                if (Array.isArray(data.style2_hosts)) {
-                    list = data.style2_hosts.map(x => String(x || '').trim());
-                } else if (typeof data.style2_hosts === 'string') {
-                    try {
-                        const parsed = JSON.parse(data.style2_hosts);
-                        if (Array.isArray(parsed)) list = parsed.map(x => String(x || '').trim());
-                    } catch (e) {}
-                }
-            }
-            if (list.length === 0 && data && data.twitch_username) {
-                list = [String(data.twitch_username).trim()];
-            }
-            return list.slice(0, MAX_STYLE2_HOSTS);
-        }
-
-        function syncCacheFromInputs() {
-            const inputs = document.querySelectorAll('#s2-hosts-inputs-container .s2-host-input');
-            inputs.forEach((inp, idx) => {
-                style2HostsCache[idx] = inp.value;
-            });
-        }
-
-        function renderStyle2HostInputs(countVal, valuesArray = null) {
-            const container = document.getElementById('s2-hosts-inputs-container');
-            if (!container) return;
-
-            syncCacheFromInputs();
-            const count = clampHostCount(countVal);
-
-            if (Array.isArray(valuesArray)) {
-                style2HostsCache = valuesArray.slice(0, MAX_STYLE2_HOSTS);
-            }
-            while (style2HostsCache.length < count) {
-                style2HostsCache.push('');
-            }
-
-            let html = '';
-            for (let i = 0; i < count; i++) {
-                const labelText = i === 0 ? 'Kick Username 1 (Host)' : `Kick Username ${i + 1}`;
-                const safeVal = (style2HostsCache[i] || '').replace(/"/g, '&quot;');
-                html += `
-                    <label>${labelText}</label>
-                    <input type="text" id="input-live-kick-s2-${i}" class="s2-host-input" data-index="${i}" value="${safeVal}" placeholder="Enter Kick username ${i + 1}..." oninput="style2HostsCache[${i}] = this.value">
-                `;
-            }
-            container.innerHTML = html;
-        }
-
-        window.handleStyle2CountChange = function(val, isBlur = false) {
-            const countInput = document.getElementById('input-s2-host-count');
-            const rawStr = String(val ?? '').trim();
-
-            if (rawStr === '') {
-                if (isBlur && countInput) {
-                    countInput.value = 1;
-                    renderStyle2HostInputs(1);
-                }
-                return;
-            }
-
-            const clamped = clampHostCount(rawStr);
-            if (countInput && String(countInput.value) !== String(clamped)) {
-                countInput.value = clamped;
-            }
-            renderStyle2HostInputs(clamped);
-        };
-
-        function getStyle2HostsFromDOM() {
-            syncCacheFromInputs();
-            const countInput = document.getElementById('input-s2-host-count');
-            const count = clampHostCount(countInput ? countInput.value : 1);
-            if (countInput && String(countInput.value) !== String(count)) {
-                countInput.value = count;
-            }
-            const rawList = [];
-            for (let i = 0; i < count; i++) {
-                const el = document.getElementById(`input-live-kick-s2-${i}`);
-                const cleaned = extractKickUsername(el ? el.value : '');
-                rawList.push(cleaned);
-            }
-            const nonEmpty = rawList.filter(Boolean);
-            return { count, rawList, nonEmpty };
-        }
-
-        function setupOperatorRealtime() {
-            if (!activeOperator) return;
-            if (liveRealtimeChannel) {
-                try { db.removeChannel(liveRealtimeChannel); } catch(e) {}
-            }
-            liveRealtimeChannel = db
-                .channel('op-live-' + activeOperator)
-                .on(
-                    'postgres_changes',
-                    { event: 'UPDATE', schema: 'public', table: 'operators', filter: `code=eq.${activeOperator}` },
-                    (payload) => {
-                        if (payload && payload.new) {
-                            applyOperatorRowToUI(payload.new);
-                        }
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'live_style2_clips', filter: `operator_code=eq.${activeOperator}` },
-                    () => {
-                        if (currentTable === 'live_preview') {
-                            loadStyle2Clips();
-                        }
-                    }
-                )
-                .subscribe();
-        }
-
-        window.switchLiveSubTab = function(styleId, btn) {
-            document.querySelectorAll('#form-live .sub-tab-btn').forEach(b => b.classList.remove('active'));
-            if (btn) btn.classList.add('active');
-            document.querySelectorAll('#form-live .live-sub-group').forEach(g => g.classList.remove('active'));
-            const target = document.getElementById('live-sub-style2');
-            if (target) target.classList.add('active');
-
-            loadLiveStatus();
-            loadStyle2Clips();
-            setTimeout(() => {
-                document.querySelectorAll('#live-sub-style2 textarea').forEach(el => autoResizeTextarea(el));
-            }, 30);
-        };
-
-        function updateLiveStatusUI(isLive) {
-            const pill = document.getElementById('live-status-pill-s2');
-            if (!pill) return;
-            if (isLive) {
-                pill.classList.add('on');
-                pill.innerHTML = `<i class="fa-solid fa-circle" style="font-size:9px; margin-right:6px;"></i> Live Status: ON AIR (Style 2)`;
-            } else {
-                pill.classList.remove('on');
-                pill.textContent = 'Live Status: OFF';
-            }
-        }
-
-        function updateFocusLabels(isClipsFullFocus) {
-            const lblHost = document.getElementById('lbl-focus-host');
-            const lblVideo = document.getElementById('lbl-focus-video');
-            if (lblHost) lblHost.classList.toggle('active', !isClipsFullFocus);
-            if (lblVideo) lblVideo.classList.toggle('active', isClipsFullFocus);
-        }
-
-        function applyOperatorRowToUI(data) {
-            if (!data) return;
-            updateLiveStatusUI(Boolean(data.is_live));
-
-            // Sync Style 2 host count & host boxes if user is not currently typing in them
-            const activeEl = document.activeElement;
-            const isEditingS2Hosts = activeEl && (activeEl.id === 'input-s2-host-count' || activeEl.classList.contains('s2-host-input'));
-            if (!isEditingS2Hosts) {
-                const parsedHosts = parseStyle2Hosts(data);
-                const savedCount = clampHostCount(data.style2_host_count || parsedHosts.length || 1);
-                const countInput = document.getElementById('input-s2-host-count');
-                if (countInput) countInput.value = savedCount;
-                renderStyle2HostInputs(savedCount, parsedHosts);
-            }
-
-            const prevClipUrl = activeStyle2ClipUrl;
-            const prevShowVideo = activeStyle2ShowVideo;
-            activeStyle2ClipUrl = data.style2_clip_url || null;
-            activeStyle2ShowVideo = data.style2_show_video !== false;
-
-            const frameInput = document.getElementById('input-s2-frame-url');
-            if (frameInput && document.activeElement !== frameInput) {
-                frameInput.value = data.style2_frame_url || '';
-                autoResizeTextarea(frameInput);
-            }
-
-            const chkVideo = document.getElementById('chk-s2-show-video');
-            if (chkVideo) chkVideo.checked = activeStyle2ShowVideo;
-
-            const chkFrame = document.getElementById('chk-s2-show-frame');
-            if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
-
-            const chkBorder = document.getElementById('chk-s2-show-border');
-            if (chkBorder) chkBorder.checked = data.style2_show_border !== false;
-
-            const borderColorInput = document.getElementById('input-s2-border-color');
-            if (data.style2_border_color !== undefined || !activeStyle2BorderColor) {
-                const dbColor = normalizeHexColor(data.style2_border_color, '#ffd700');
-                activeStyle2BorderColor = dbColor;
-                if (borderColorInput && document.activeElement !== borderColorInput) {
-                    syncBorderColorUI(dbColor);
-                }
-            }
-
-            const focusMode = data.style2_focus || 'host_full';
-            const isClipsFull = activeStyle2ShowVideo && (focusMode === 'clip_full' || focusMode === 'video');
-            const chkFocus = document.getElementById('chk-s2-focus');
-            if (chkFocus) chkFocus.checked = isClipsFull;
-            updateFocusLabels(isClipsFull);
-
-            if (prevClipUrl !== activeStyle2ClipUrl || prevShowVideo !== activeStyle2ShowVideo) {
-                loadStyle2Clips();
-            }
-        }
-
-        async function loadLiveStatus() {
-            if (!activeOperator) return;
-            const { data } = await db
-                .from('operators')
-                .select('*')
-                .eq('code', activeOperator)
-                .maybeSingle();
-
-            if (data) applyOperatorRowToUI(data);
-        }
-
-        setInterval(() => {
-            if (activeOperator && currentTable === 'live_preview') {
-                loadLiveStatus();
-            }
-        }, 4000);
-
-        window.saveStyle2HostsOnly = async function(btnEl) {
-            if (!activeOperator) return;
-            const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
-            if (nonEmpty.length === 0) {
-                alert("Please enter at least one Kick username.");
-                return;
-            }
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update({
-                    twitch_username: nonEmpty[0],
-                    style2_host_count: count,
-                    style2_hosts: rawList
-                })
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error updating hosts: " + error.message);
-            } else {
-                if (updatedRow) applyOperatorRowToUI(updatedRow);
-                if (btnEl) {
-                    const origHtml = btnEl.innerHTML;
-                    const origBg = btnEl.style.backgroundColor;
-                    btnEl.style.backgroundColor = '#28a745';
-                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Updated!';
-                    setTimeout(() => {
-                        btnEl.style.backgroundColor = origBg;
-                        btnEl.innerHTML = origHtml;
-                    }, 1600);
-                }
-            }
-        };
-
-        window.setLiveStream = async function(isLive) {
-            if (!activeOperator) return;
-
-            let updatePayload = { is_live: isLive };
-
-            if (isLive) {
-                updatePayload.live_style = 'style2';
-                const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
-                if (nonEmpty.length === 0) {
-                    alert("Please enter at least one Kick username first.");
-                    return;
-                }
-                updatePayload.twitch_username = nonEmpty[0];
-                updatePayload.style2_host_count = count;
-                updatePayload.style2_hosts = rawList;
-
-                const frameInput = document.getElementById('input-s2-frame-url');
-                const frameUrl = normalizeDirectMediaUrl(frameInput ? frameInput.value.trim() : '');
-                if (frameInput && frameInput.value.trim() !== frameUrl) {
-                    frameInput.value = frameUrl;
-                    autoResizeTextarea(frameInput);
-                }
-                const showFrame = document.getElementById('chk-s2-show-frame')?.checked !== false;
-                const showBorder = document.getElementById('chk-s2-show-border')?.checked !== false;
-                const borderColor = normalizeHexColor(document.getElementById('input-s2-border-color')?.value, '#ffd700');
-
-                // Fetch 1st clip (News Promo) from list (keep exact stored URL for DB matching)
-                const { data: clips } = await db
-                    .from('live_style2_clips')
-                    .select('*')
-                    .eq('operator_code', activeOperator)
-                    .order('id', { ascending: true })
-                    .limit(1);
-
-                const firstClipUrl = (clips && clips.length > 0 && clips[0].url) ? clips[0].url.trim() : '';
-
-                updatePayload.style2_frame_url = frameUrl;
-                updatePayload.style2_show_frame = showFrame;
-                updatePayload.style2_show_border = showBorder;
-                updatePayload.style2_border_color = borderColor;
-
-                if (firstClipUrl) {
-                    updatePayload.style2_clip_url = firstClipUrl;
-                    updatePayload.style2_clip_at = Date.now();
-                    updatePayload.style2_show_video = true;
-                    updatePayload.style2_focus = 'clip_full';
-                } else {
-                    updatePayload.style2_show_video = false;
-                    updatePayload.style2_focus = 'host_full';
-                }
-            }
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update(updatePayload)
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error updating live streaming status: " + error.message);
-            } else {
-                if (isLive) activeInstantUrl = null;
-                if (updatedRow) {
-                    applyOperatorRowToUI(updatedRow);
-                } else {
-                    updateLiveStatusUI(isLive);
-                }
-                highlightCurrentVideo();
-            }
-        };
-
-        window.loadLivePreview = async function() {
-            const liveIframe = document.getElementById('live-preview-iframe-s2');
-            if (!liveIframe || !activeOperator) return;
-
-            const { nonEmpty } = getStyle2HostsFromDOM();
-            let rawChannel = nonEmpty[0] || '';
-
-            if (!rawChannel) {
-                const { data: opData, error } = await db
-                    .from('operators')
-                    .select('twitch_username')
-                    .eq('code', activeOperator)
-                    .maybeSingle();
-
-                if (error) {
-                    alert("Error loading Kick channel: " + error.message);
-                    return;
-                }
-                rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
-            }
-
-            if (!rawChannel) {
-                alert("Please enter a Kick username.");
-                return;
-            }
-
-            const embedUrl = buildKickEmbedUrl(rawChannel, true);
-            if (embedUrl) {
-                liveIframe.src = embedUrl;
-            }
-        };
-
-        window.loadChannelPreview = function() {
-            const liveIframe = document.getElementById('live-preview-iframe-s2');
-            if (!liveIframe || !activeOperator) return;
-            const channelUrl = new URL('channel.html', window.location.href);
-            channelUrl.searchParams.set('code', activeOperator);
-            if (window.location.hostname) {
-                channelUrl.searchParams.set('parent', window.location.hostname);
-            }
-            liveIframe.src = channelUrl.toString();
-        };
-
-        // Toggle between Host Full Frame (false) and News Clips Full Frame (true)
-        window.toggleStyle2Focus = async function(isClipsFull) {
-            updateFocusLabels(isClipsFull);
-            if (!activeOperator) return;
-
-            const chkVideo = document.getElementById('chk-s2-show-video');
-            let payload = {};
-
-            if (isClipsFull) {
-                payload.style2_focus = 'clip_full';
-                payload.style2_show_video = true;
-                if (chkVideo) chkVideo.checked = true;
-
-                if (!activeStyle2ClipUrl) {
-                    const { data: clips } = await db
-                        .from('live_style2_clips')
-                        .select('*')
-                        .eq('operator_code', activeOperator)
-                        .order('id', { ascending: true })
-                        .limit(1);
-                    if (clips && clips.length > 0 && clips[0].url) {
-                        payload.style2_clip_url = clips[0].url.trim();
-                        payload.style2_clip_at = Date.now();
-                    }
-                }
-            } else {
-                payload.style2_focus = 'host_full';
-                payload.style2_show_video = false;
-                if (chkVideo) chkVideo.checked = false;
-            }
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update(payload)
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error updating focus: " + error.message);
-            } else if (updatedRow) {
-                applyOperatorRowToUI(updatedRow);
-            }
-        };
-
-        // Checkbox for Show Video Player (iframe): true -> Split (Hosts + Clips), false -> Hosts Full Frame
-        window.toggleStyle2ShowVideo = async function(isChecked) {
-            if (!activeOperator) return;
-            let payload = {
-                style2_show_video: isChecked,
-                style2_focus: isChecked ? 'split' : 'host_full'
-            };
-
-            if (isChecked && !activeStyle2ClipUrl) {
-                const { data: clips } = await db
-                    .from('live_style2_clips')
-                    .select('*')
-                    .eq('operator_code', activeOperator)
-                    .order('id', { ascending: true })
-                    .limit(1);
-                if (clips && clips.length > 0 && clips[0].url) {
-                    payload.style2_clip_url = clips[0].url.trim();
-                    payload.style2_clip_at = Date.now();
-                }
-            }
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update(payload)
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error updating display: " + error.message);
-            } else if (updatedRow) {
-                applyOperatorRowToUI(updatedRow);
-            }
-        };
-
-        window.updateStyle2Setting = async function(field, value) {
-            if (!activeOperator) return;
-            const payload = {};
-            payload[field] = value;
-            const { error } = await db
-                .from('operators')
-                .update(payload)
-                .eq('code', activeOperator);
-            if (error) {
-                alert("Error updating setting: " + error.message);
-            }
-        };
-
-        window.onStyle2BorderColorInput = function(color) {
-            const hex = normalizeHexColor(color, '#ffd700');
-            syncBorderColorUI(hex);
-        };
-
-        window.saveStyle2BorderColor = async function(color) {
-            const hex = normalizeHexColor(color, '#ffd700');
-            activeStyle2BorderColor = hex;
-            syncBorderColorUI(hex);
-            if (!activeOperator) return;
-
-            const { error } = await db
-                .from('operators')
-                .update({ style2_border_color: hex })
-                .eq('code', activeOperator);
-
-            if (error) {
-                alert("Error saving border color: " + error.message);
-            } else {
-                const msgEl = document.getElementById('s2-border-saved-msg');
-                if (msgEl) {
-                    msgEl.style.display = 'inline';
-                    clearTimeout(borderSavedTimer);
-                    borderSavedTimer = setTimeout(() => { msgEl.style.display = 'none'; }, 1500);
-                }
-            }
-        };
-
-        window.saveStyle2FrameUrl = async function(btnEl) {
-            if (!activeOperator) return;
-            const frameInput = document.getElementById('input-s2-frame-url');
-            const frameUrl = normalizeDirectMediaUrl(frameInput ? frameInput.value.trim() : '');
-            if (frameInput && frameInput.value.trim() !== frameUrl) {
-                frameInput.value = frameUrl;
-                autoResizeTextarea(frameInput);
-            }
-
-            const { error } = await db
-                .from('operators')
-                .update({ style2_frame_url: frameUrl })
-                .eq('code', activeOperator);
-
-            if (error) {
-                alert("Error saving frame overlay: " + error.message);
-            } else if (btnEl) {
-                const origHtml = btnEl.innerHTML;
-                const origBg = btnEl.style.backgroundColor;
-                btnEl.style.backgroundColor = '#28a745';
-                btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Frame Saved!';
-                setTimeout(() => {
-                    btnEl.style.backgroundColor = origBg;
-                    btnEl.innerHTML = origHtml;
-                }, 1800);
-            }
-        };
-
-        async function loadStyle2Clips() {
-            const listEl = document.getElementById('s2-clips-list');
-            if (!listEl || !activeOperator) return;
-
-            const { data, error } = await db
-                .from('live_style2_clips')
-                .select('*')
-                .eq('operator_code', activeOperator)
-                .order('id', { ascending: true });
-
-            if (error) {
-                listEl.innerHTML = `<p style="text-align:center; color:#ff453a; font-size:12px;">Error: ${error.message}</p>`;
-                return;
-            }
-
-            if (!data || data.length === 0) {
-                listEl.innerHTML = '<p style="text-align:center; color: var(--text-muted); font-size: 12px;">No clips saved yet.</p>';
-                return;
-            }
-
-            let html = '<table><thead><tr><th style="width:40px;">#</th><th>Media Link</th><th style="width:90px;">Actions</th></tr></thead><tbody>';
-            data.forEach((item, index) => {
-                const safeUrl = btoa(encodeURIComponent(item.url || ''));
-                const isPlaying = activeStyle2ShowVideo && activeStyle2ClipUrl && item.url === activeStyle2ClipUrl;
-                const rowStyle = isPlaying ? 'background: rgba(40, 167, 69, 0.18);' : '';
-                const firstCellStyle = isPlaying ? 'box-shadow: inset 4px 0 0 #28a745; font-weight: 800;' : 'font-weight: 700;';
-                const promoBadge = index === 0 ? '<span class="promo-tag">NEWS PROMO</span>' : '';
-                const imgBadge = isDirectImageFile(item.url) ? '<span class="img-tag">IMG</span>' : '';
-                const playingBadge = isPlaying ? '<span class="now-playing-tag">PLAYING</span>' : '';
-                const badgesHtml = (promoBadge || imgBadge || playingBadge) ? `<div>${promoBadge}${imgBadge}${playingBadge}</div>` : '';
-                const cleanText = (item.url || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                html += `<tr style="${rowStyle}">
-                    <td style="${firstCellStyle}">${index + 1}</td>
-                    <td><div class="clip-url-cell" title="${cleanText}">${cleanText}</div>${badgesHtml}</td>
-                    <td style="white-space:nowrap;">
-                        <button type="button" class="btn-sm play-btn" onclick="playStyle2Clip('${safeUrl}')"><i class="fa-solid fa-play"></i></button>
-                        <button type="button" class="btn-sm delete-btn" onclick="deleteStyle2Clip(${item.id})"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>`;
-            });
-            html += '</tbody></table>';
-            listEl.innerHTML = html;
-        }
-
-        window.saveStyle2Clip = async function(btnEl) {
-            if (!activeOperator) return;
-            const clipInput = document.getElementById('input-s2-clip-url');
-            const rawUrl = clipInput ? clipInput.value.trim() : '';
-            if (!rawUrl) {
-                alert("Please paste a video or image URL first.");
-                return;
-            }
-
-            const finalUrl = buildTwitchPlayableUrl(rawUrl) || normalizeDirectMediaUrl(rawUrl);
-            const { error } = await db
-                .from('live_style2_clips')
-                .insert([{ operator_code: activeOperator, url: finalUrl }]);
-
-            if (error) {
-                alert("Error saving clip: " + error.message);
-            } else {
-                if (clipInput) {
-                    clipInput.value = '';
-                    autoResizeTextarea(clipInput);
-                }
-                if (btnEl) {
-                    const origHtml = btnEl.innerHTML;
-                    btnEl.style.backgroundColor = '#28a745';
-                    btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Clip Added!';
-                    setTimeout(() => {
-                        btnEl.style.backgroundColor = '';
-                        btnEl.innerHTML = origHtml;
-                    }, 1500);
-                }
-                loadStyle2Clips();
-            }
-        };
-
-        // Play button in list -> show Hosts + News Clips box (split) and play video / show image
-        window.playStyle2Clip = async function(safeUrl) {
-            if (!activeOperator) return;
-            const clipUrl = decodeURIComponent(atob(safeUrl));
-
-            const { data: updatedRow, error } = await db
-                .from('operators')
-                .update({
-                    style2_clip_url: clipUrl,
-                    style2_clip_at: Date.now(),
-                    style2_show_video: true,
-                    style2_focus: 'split'
-                })
-                .eq('code', activeOperator)
-                .select()
-                .maybeSingle();
-
-            if (error) {
-                alert("Error playing clip: " + error.message);
-            } else {
-                if (updatedRow) applyOperatorRowToUI(updatedRow);
-                loadStyle2Clips();
-                statusBadge.style.display = 'block';
-                statusBadge.style.backgroundColor = '#28a745';
-                statusBadge.style.color = '#fff';
-                statusBadge.innerText = isDirectImageFile(clipUrl)
-                    ? 'Showing image in Live Debate + News Clips split view!'
-                    : 'Playing clip in Live Debate + News Clips split view!';
-                setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
-            }
-        };
-
-        window.deleteStyle2Clip = async function(id) {
-            if (!confirm("Delete this clip?")) return;
-            const { error } = await db
-                .from('live_style2_clips')
-                .delete()
-                .eq('id', id);
-            if (error) {
-                alert("Error deleting clip: " + error.message);
-            } else {
-                loadStyle2Clips();
-            }
-        };
-
-        window.playInstantVideo = async function(safeUrl, safeName) {
-            if (!activeOperator) return;
-            const url = decodeURIComponent(atob(safeUrl));
-            const name = decodeURIComponent(atob(safeName)) || 'Video';
-
-            const { error } = await db
-                .from('operators')
-                .update({
-                    instant_play_url: url,
-                    instant_play_at: Date.now(),
-                    is_live: false
-                })
-                .eq('code', activeOperator);
-
-            if (error) {
-                alert("Error playing instantly: " + error.message);
-            } else {
-                activeInstantUrl = url;
-                updateLiveStatusUI(false);
-                highlightCurrentVideo();
-                statusBadge.style.display = 'block';
-                statusBadge.style.backgroundColor = '#28a745';
-                statusBadge.style.color = '#fff';
-                statusBadge.innerText = `Now playing "${name}" on channel!`;
-                setTimeout(() => { statusBadge.style.display = 'none'; }, 3000);
-            }
-        };
 
         window.openEdit = function(id) {
             document.getElementById('edit-prompt').style.display = 'none';
@@ -1607,14 +633,8 @@ NEWS</textarea>
         inputUrl.addEventListener('input', () => {
             const url = inputUrl.value.trim();
             if (!url) return;
-
-            const twitchVodId = extractTwitchVodId(url);
-            if (twitchVodId) {
-                fetchTwitchDuration(twitchVodId);
-                return;
-            }
             
-            if (isDirectImageFile(url) || url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv') || url.toLowerCase().includes('kick.com')) {
+            if (url.includes('/live/') || url.includes('live_stream')) {
                 inputDuration.value = "00:00:00"; 
                 inputDuration.dispatchEvent(new Event('input'));
                 return;
@@ -1624,78 +644,9 @@ NEWS</textarea>
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) { 
                 fetchYoutubeDuration(ytMatch[1]); 
             } else {
-                fetchHTML5VideoDuration(normalizeDirectMediaUrl(url));
+                fetchHTML5VideoDuration(url);
             }
         });
-
-        function fetchTwitchDuration(videoId) {
-            if (typeof Twitch === 'undefined' || !Twitch.Player) {
-                inputDuration.value = "00:00:00";
-                inputDuration.dispatchEvent(new Event('input'));
-                return;
-            }
-
-            inputDuration.value = "Fetching...";
-            const oldEl = document.getElementById('temp-twitch-player');
-            if (oldEl) oldEl.remove();
-
-            const container = document.createElement('div');
-            container.id = 'temp-twitch-player';
-            container.style.position = 'fixed';
-            container.style.left = '-9999px';
-            container.style.width = '320px';
-            container.style.height = '180px';
-            document.body.appendChild(container);
-
-            let pollInterval = null;
-            let fallbackTimer = null;
-
-            const cleanup = () => {
-                clearInterval(pollInterval);
-                clearTimeout(fallbackTimer);
-                container.remove();
-            };
-
-            try {
-                const parentHost = window.location.hostname || 'stream-ten-eosin.vercel.app';
-                const player = new Twitch.Player('temp-twitch-player', {
-                    video: videoId,
-                    parent: [parentHost],
-                    autoplay: true,
-                    muted: true,
-                    width: 320,
-                    height: 180
-                });
-
-                const checkDur = () => {
-                    if (inputDuration.value !== "Fetching...") { cleanup(); return; }
-                    try {
-                        const d = player.getDuration();
-                        if (!isNaN(d) && d > 0) {
-                            inputDuration.value = secToTime(d);
-                            inputDuration.dispatchEvent(new Event('input'));
-                            cleanup();
-                        }
-                    } catch (e) {}
-                };
-
-                player.addEventListener(Twitch.Player.READY, checkDur);
-                player.addEventListener(Twitch.Player.PLAYING, checkDur);
-                pollInterval = setInterval(checkDur, 500);
-
-                fallbackTimer = setTimeout(() => {
-                    if (inputDuration.value === "Fetching...") {
-                        inputDuration.value = "00:00:00";
-                        inputDuration.dispatchEvent(new Event('input'));
-                    }
-                    cleanup();
-                }, 8000);
-            } catch (e) {
-                inputDuration.value = "00:00:00";
-                inputDuration.dispatchEvent(new Event('input'));
-                cleanup();
-            }
-        }
 
         function fetchHTML5VideoDuration(url) {
             inputDuration.value = "Fetching...";
@@ -1761,60 +712,27 @@ NEWS</textarea>
 
         window.testCurrentURL = () => {
             const url = inputUrl.value.trim(); if(!url) return;
-            const directUrl = normalizeDirectMediaUrl(url);
             const container = document.getElementById('test-player-container'); 
             const iframePlayer = document.getElementById('test-player');
             const videoPlayer = document.getElementById('test-video-player');
-            const imagePlayer = document.getElementById('test-image-player');
             
             container.style.display = 'block';
             
-            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
-            const kickEmbed = buildKickEmbedUrl(url, false);
-            const twitchEmbed = buildTwitchEmbedUrl(url, false);
+            const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/))([^&#?]+)/);
             
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) { 
                 videoPlayer.style.display = 'none';
                 videoPlayer.pause();
                 videoPlayer.src = '';
-                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`; 
-            } else if (kickEmbed) {
-                videoPlayer.style.display = 'none';
-                videoPlayer.pause();
-                videoPlayer.src = '';
-                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
-
-                iframePlayer.style.display = 'block';
-                iframePlayer.src = kickEmbed;
-            } else if (twitchEmbed) {
-                videoPlayer.style.display = 'none';
-                videoPlayer.pause();
-                videoPlayer.src = '';
-                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
-
-                iframePlayer.style.display = 'block';
-                iframePlayer.src = twitchEmbed;
-            } else if (isDirectImageFile(directUrl)) {
-                iframePlayer.style.display = 'none';
-                iframePlayer.src = '';
-                videoPlayer.style.display = 'none';
-                videoPlayer.pause();
-                videoPlayer.src = '';
-
-                if (imagePlayer) {
-                    imagePlayer.style.display = 'block';
-                    imagePlayer.src = directUrl;
-                }
             } else { 
                 iframePlayer.style.display = 'none';
                 iframePlayer.src = '';
-                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 
                 videoPlayer.style.display = 'block';
-                videoPlayer.src = directUrl;
+                videoPlayer.src = url;
                 videoPlayer.play().catch(e => console.log('Auto-play blocked or error in test player', e));
             }
         };
@@ -1875,8 +793,6 @@ NEWS</textarea>
             document.getElementById('dashboard').style.display = 'flex'; 
             document.getElementById('display-code').textContent = code;
             
-            setupOperatorRealtime();
-            await loadLiveStatus();
             await loadData();
         }
 
@@ -1896,7 +812,7 @@ NEWS</textarea>
             const saveWrapperVideo = document.getElementById('master-save-wrapper-video');
             const saveWrapperControls = document.getElementById('master-save-wrapper-controls');
 
-            const formMap = { 'video': 'form-video', 'live': 'form-live', 'promo': 'form-promo', 'controls': 'form-controls', 'text': 'form-text' };
+            const formMap = { 'video': 'form-video', 'promo': 'form-promo', 'controls': 'form-controls', 'text': 'form-text' };
             const targetForm = formMap[type] || 'form-text';
             
             document.getElementById(targetForm).classList.add('active'); 
@@ -1906,12 +822,6 @@ NEWS</textarea>
                 saveWrapperControls.style.display = 'block';
                 adminCard.classList.add('full-height');
                 setTimeout(resizePreview, 60); 
-            } else if(type === 'live') {
-                saveWrapperVideo.style.display = 'none';
-                saveWrapperControls.style.display = 'none';
-                adminCard.classList.remove('full-height');
-                const s2Btn = document.querySelector('#form-live .sub-tab-btn');
-                switchLiveSubTab('style2', s2Btn);
             } else { 
                 document.getElementById(targetForm).appendChild(saveWrapperVideo);
                 saveWrapperVideo.style.display = 'block';
@@ -1923,15 +833,13 @@ NEWS</textarea>
                 }
             }
             
-            document.getElementById('table-wrapper').style.display = (type === 'controls' || type === 'live') ? 'none' : 'block';
+            document.getElementById('table-wrapper').style.display = (type === 'controls') ? 'none' : 'block';
             
-            if (type !== 'live') {
-                loadData().then(() => {
-                    setTimeout(() => {
-                        document.querySelectorAll('.form-group.active textarea').forEach(el => autoResizeTextarea(el));
-                    }, 50);
-                });
-            }
+            loadData().then(() => {
+                setTimeout(() => {
+                    document.querySelectorAll('.form-group.active textarea').forEach(el => autoResizeTextarea(el));
+                }, 50);
+            });
         };
 
         function startEditMode(id) {
@@ -1985,90 +893,36 @@ NEWS</textarea>
 
         window.highlightCurrentVideo = function() {
             if (currentTable !== 'url_playlist') return;
-            const rows = Array.from(document.querySelectorAll('#data-list table tbody tr'));
-            if (!rows.length) return;
-
             const now = new Date();
             const currentSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-            let matchedIndex = -1;
+            const rows = document.querySelectorAll('#data-list table tbody tr');
+            rows.forEach(row => {
+                if(!row.cells || row.cells.length < 2) return;
+                const startStr = row.cells[0].innerText;
+                const durStr = row.cells[1].innerText;
+                
+                const startSecs = window.timeToSec(startStr);
+                const durSecs = window.timeToSec(durStr);
+                const endSecs = startSecs + durSecs;
 
-            if (activeInstantUrl) {
-                matchedIndex = rows.findIndex(r => r.getAttribute('data-url') === activeInstantUrl);
-            }
-
-            if (matchedIndex === -1) {
-                for (let i = 0; i < rows.length; i++) {
-                    const row = rows[i];
-                    if (!row.cells || row.cells.length < 2) continue;
-                    const startStr = row.cells[0].innerText.trim();
-                    if (startStr === '00:00:00' || !startStr) continue;
-
-                    const startSecs = window.timeToSec(startStr);
-                    const durSecs = window.timeToSec(row.cells[1].innerText);
-                    if (durSecs <= 0) continue;
-                    const endSecs = (startSecs + durSecs) % 86400;
-
-                    if (startSecs <= endSecs) {
-                        if (currentSecs >= startSecs && currentSecs < endSecs) { matchedIndex = i; break; }
-                    } else {
-                        if (currentSecs >= startSecs || currentSecs < endSecs) { matchedIndex = i; break; }
-                    }
+                let isPlaying = false;
+                if (endSecs > 86400) {
+                    if (currentSecs >= startSecs || currentSecs < (endSecs % 86400)) isPlaying = true;
+                } else {
+                    if (currentSecs >= startSecs && currentSecs < endSecs) isPlaying = true;
                 }
-            }
 
-            if (matchedIndex === -1) {
-                const unscheduled = [];
-                rows.forEach((row, idx) => {
-                    if (!row.cells || row.cells.length < 2) return;
-                    const startStr = row.cells[0].innerText.trim();
-                    const durSecs = window.timeToSec(row.cells[1].innerText) || 0;
-                    if ((startStr === '00:00:00' || !startStr) && durSecs > 0) {
-                        unscheduled.push({ idx, dur: durSecs });
-                    }
-                });
-
-                const pool = unscheduled.length > 0 ? unscheduled : rows.map((row, idx) => ({
-                    idx,
-                    dur: (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0
-                })).filter(item => item.dur > 0);
-
-                const totalDuration = pool.reduce((sum, item) => sum + item.dur, 0);
-                if (totalDuration > 0) {
-                    const cycle = Math.floor(currentSecs / totalDuration);
-                    const shuffled = getSeededShuffle(pool, cycle);
-                    const playTime = currentSecs % totalDuration;
-                    let runningSum = 0;
-                    for (let i = 0; i < shuffled.length; i++) {
-                        if (playTime >= runningSum && playTime < runningSum + shuffled[i].dur) {
-                            matchedIndex = shuffled[i].idx;
-                            break;
-                        }
-                        runningSum += shuffled[i].dur;
-                    }
-                }
-            }
-
-            rows.forEach((row, idx) => {
-                const oldTag = row.querySelector('.now-playing-tag');
-                if (oldTag) oldTag.remove();
-
-                if (idx === matchedIndex) {
-                    row.style.backgroundColor = 'rgba(40, 167, 69, 0.18)';
-                    row.cells[0].style.boxShadow = 'inset 4px 0 0 #28a745';
-                    if (row.cells[2]) {
-                        const tag = document.createElement('div');
-                        tag.className = 'now-playing-tag';
-                        tag.textContent = 'NOW PLAYING';
-                        row.cells[2].appendChild(tag);
-                    }
+                if (isPlaying) {
+                    row.style.backgroundColor = 'rgba(255, 0, 0, 0.15)';
+                    row.cells[0].style.boxShadow = 'inset 4px 0 0 var(--accent-red)';
                 } else {
                     row.style.backgroundColor = 'transparent';
                     row.cells[0].style.boxShadow = 'none';
                 }
             });
         };
-        setInterval(highlightCurrentVideo, 5000);
+        setInterval(highlightCurrentVideo, 10000);
 
         async function loadData() {
             if (!activeOperator) return;
@@ -2181,8 +1035,7 @@ NEWS</textarea>
                     const safeUrl = btoa(encodeURIComponent(item.url || ''));
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
-                    const attrUrl = (item.url || '').replace(/"/g, '&quot;');
-                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    html += `<tr><td>${item.start}</td><td>${item.duration}</td><td><a class="name-text" href="${item.url}" target="_blank">${displayName}</a></td><td><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
@@ -2190,10 +1043,7 @@ NEWS</textarea>
                 dataList.innerHTML = '';
                 (data || []).forEach(item => {
                     if (currentTable === 'slider_playlist') {
-                        const directPromoUrl = normalizeDirectMediaUrl(item.image || '');
-                        const mediaPreview = isDirectVideoFile(directPromoUrl)
-                            ? `<video src="${directPromoUrl}" controls muted style="width:100%; height:auto; border-radius:4px; display:block; background:#000;"></video>`
-                            : `<img src="${directPromoUrl}" style="width:100%; height:auto; border-radius:4px; display:block;">`;
+                        const mediaPreview = `<img src="${item.image}" style="width:100%; height:auto; border-radius:4px; display:block;">`;
                         const safeImage = btoa(encodeURIComponent(item.image || ''));
                         dataList.appendChild(renderCard(item.id, mediaPreview, `editPromo(${item.id}, '${safeImage}')`));
                     } else {
@@ -2232,8 +1082,8 @@ NEWS</textarea>
                     show_promo: document.getElementById('chk-promo').checked, 
                     show_breaking: document.getElementById('chk-breaking').checked, 
                     show_apts: document.getElementById('chk-apts').checked, 
-                    logo_news_url: normalizeDirectMediaUrl(document.getElementById('input-logo-news').value) || 'news.png', 
-                    logo_channel_url: normalizeDirectMediaUrl(document.getElementById('input-logo-channel').value) || 'logo.png',
+                    logo_news_url: document.getElementById('input-logo-news').value || 'news.png', 
+                    logo_channel_url: document.getElementById('input-logo-channel').value || 'logo.png',
                     logo_x: parseInt(document.getElementById('pos_logo_x').value) || 0, 
                     logo_y: parseInt(document.getElementById('pos_logo_y').value) || 0,
                     logo1_x: parseInt(document.getElementById('pos_logo1_x').value) || 0, 
@@ -2257,8 +1107,8 @@ NEWS</textarea>
                     clock_w: parseInt(document.getElementById('clock_w').value) || 260, 
                     brk_box_w: parseInt(document.getElementById('brk_box_w').value) || 280,
                     apts_box_w: parseInt(document.getElementById('apts_box_w').value) || 280, 
-                    ticker1_media: normalizeDirectMediaUrl(document.getElementById('ticker1_media').value), 
-                    brk_box_media: normalizeDirectMediaUrl(document.getElementById('brk_box_media').value),
+                    ticker1_media: document.getElementById('ticker1_media').value, 
+                    brk_box_media: document.getElementById('brk_box_media').value,
                     intro_size: parseInt(document.getElementById('intro_size').value) || 44, 
                     brk_box_size: parseInt(document.getElementById('brk_box_size').value) || 32,
                     apts_box_size: parseInt(document.getElementById('apts_box_size').value) || 32, 
@@ -2302,14 +1152,13 @@ NEWS</textarea>
 
             let payload = { operator_code: activeOperator };
             if (currentTable === 'url_playlist') { 
-                const rawUrl = inputUrl.value.trim();
-                payload.url = buildTwitchPlayableUrl(rawUrl) || normalizeDirectMediaUrl(rawUrl); 
+                payload.url = inputUrl.value; 
                 payload.start = inputStart.value; 
                 payload.duration = inputDuration.value; 
                 payload.end = inputEnd.value; 
                 payload.name = document.getElementById('input-name').value;
             } else if (currentTable === 'slider_playlist') {
-                payload.image = normalizeDirectMediaUrl(document.getElementById('new-promo-url').value);
+                payload.image = document.getElementById('new-promo-url').value;
             } else { 
                 const inTxt = document.getElementById('input-text');
                 if (inTxt) payload.text = inTxt.value; 
@@ -2364,12 +1213,116 @@ NEWS</textarea>
             const tpContainer = document.getElementById('test-player-container'); if(tpContainer) tpContainer.style.display = 'none'; 
             const tPlayer = document.getElementById('test-player'); if(tPlayer) tPlayer.src = ''; 
             const vPlayer = document.getElementById('test-video-player'); if(vPlayer) { vPlayer.pause(); vPlayer.src = ''; }
-            const iPlayer = document.getElementById('test-image-player'); if(iPlayer) { iPlayer.style.display = 'none'; iPlayer.removeAttribute('src'); }
-            const liveIframe2 = document.getElementById('live-preview-iframe-s2'); if(liveIframe2) liveIframe2.src = '';
         }
         
         cancelEditBtn.onclick = resetForm;
-        syncBorderColorUI('#ffd700');
+
+        function startVoiceSchedule() {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert("Speech recognition is not supported in this browser. Type your topics instead.");
+                return;
+            }
+            const status = document.getElementById('ai-schedule-status');
+            const micBtn = document.getElementById('mic-btn');
+            const rec = new SpeechRec();
+            rec.lang = 'en-IN'; // Change to 'te-IN' if speaking in Telugu
+            rec.interimResults = false;
+
+            rec.onstart = () => {
+                status.style.display = 'block';
+                status.textContent = 'Listening... Speak your topics (e.g. telugu songs, comedy, movies).';
+                micBtn.style.background = '#ff0000';
+            };
+            rec.onresult = (e) => {
+                const transcript = e.results[0][0].transcript;
+                document.getElementById('voice-prompt-input').value = transcript;
+                status.textContent = `Heard: "${transcript}" — Building schedule...`;
+                generate24HourSchedule();
+            };
+            rec.onerror = (e) => {
+                status.textContent = 'Mic error: ' + e.error;
+                micBtn.style.background = '#0a84ff';
+            };
+            rec.onend = () => {
+                micBtn.style.background = '#0a84ff';
+            };
+            rec.start();
+        }
+
+        async function generate24HourSchedule() {
+            const rawPrompt = document.getElementById('voice-prompt-input').value.trim();
+            const status = document.getElementById('ai-schedule-status');
+            if (!rawPrompt) {
+                alert("Speak or type topics separated by commas (e.g. telugu songs, comedy scenes, movies)");
+                return;
+            }
+
+            status.style.display = 'block';
+            status.textContent = 'Searching YouTube (no API key)...';
+
+            // Detect optional fixed start time like "19:00" or "19:00:00"
+            const timeMatch = rawPrompt.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
+            let forcedStart = '00:00:00';
+            if (timeMatch) {
+                const p = timeMatch[1].split(':');
+                forcedStart = `${p[0].padStart(2, '0')}:${p[1].padStart(2, '0')}:${(p[2] || '00').padStart(2, '0')}`;
+            }
+
+            const cleanPrompt = rawPrompt.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '').trim();
+            const topics = cleanPrompt.split(/,| and /i).map(t => t.trim()).filter(Boolean);
+            let pool = [];
+
+            try {
+                for (const topic of topics) {
+                    const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20`);
+                    const data = await res.json();
+                    if (Array.isArray(data.videos)) {
+                        pool.push(...data.videos);
+                    }
+                }
+
+                if (pool.length === 0) {
+                    status.textContent = 'No videos found. Try different keywords.';
+                    return;
+                }
+
+                const TARGET_SEC = 86400; // 24 hours
+                let totalSec = 0;
+                let idx = 0;
+                const rows = [];
+
+                while (totalSec < TARGET_SEC) {
+                    const item = pool[idx % pool.length];
+                    const durSec = window.timeToSec(item.duration);
+                    if (durSec <= 0) { idx++; continue; }
+
+                    const endSec = (window.timeToSec(forcedStart) + durSec) % 86400;
+
+                    rows.push({
+                        operator_code: activeOperator,
+                        url: item.url,
+                        name: item.name,
+                        start: forcedStart,   // 00:00:00 for one-after-one, or fixed time like 19:00:00
+                        duration: item.duration,
+                        end: secToTime(endSec)
+                    });
+
+                    totalSec += durSec;
+                    idx++;
+                    if (forcedStart !== '00:00:00') break; // fixed time slot inserts one match
+                }
+
+                const { error } = await db.from('url_playlist').insert(rows);
+                if (error) throw error;
+
+                status.textContent = `Saved ${rows.length} videos (${secToTime(Math.min(totalSec, 86400))} total)!`;
+                await loadData();
+            } catch (err) {
+                console.error(err);
+                status.textContent = 'Error: ' + err.message;
+            }
+        }
         
         setTimeout(() => {
             const savedCode = localStorage.getItem('mytv_saved_operator_code');
