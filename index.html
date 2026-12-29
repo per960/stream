@@ -77,17 +77,22 @@
         .mode-check input { width: 17px; height: 17px; accent-color: var(--accent-red); cursor: pointer; margin: 0; }
 
         .table-wrapper { width: 100%; } 
-        table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
-        th, td { padding: 10px; text-align: left; border-bottom: 1px solid var(--border-color); } th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
-        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; word-break: break-word; display: block; }
-        .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; letter-spacing: 0.5px; }
-        .sched-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; }
-        .shuffle-tag { display: inline-block; background: #444; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; table-layout: fixed; }
+        th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; white-space: nowrap; }
+        th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
+        .table-wrapper table th:nth-child(1), .table-wrapper table td:nth-child(1) { width: 64px; font-size: 11px; }
+        .table-wrapper table th:nth-child(2), .table-wrapper table td:nth-child(2) { width: 64px; font-size: 11px; }
+        .table-wrapper table th:nth-child(4), .table-wrapper table td:nth-child(4) { width: 96px; text-align: right; }
+        .table-wrapper table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+        .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; letter-spacing: 0.3px; vertical-align: middle; }
+        .sched-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; vertical-align: middle; }
+        .shuffle-tag { display: inline-block; background: #444; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; vertical-align: middle; }
         .promo-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
         .img-tag { display: inline-block; background: #ff9500; color: #000; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
-        .btn-sm { padding: 6px 10px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; }
-        .play-btn { background-color: #28a745; color: white; margin-right: 5px; }
-        .edit-btn { background-color: #0a84ff; color: white; margin-right: 5px; } .delete-btn { background-color: #ff453a; color: white; }
+        .btn-sm { padding: 5px 8px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 10px; }
+        .play-btn { background-color: #28a745; color: white; margin-right: 3px; }
+        .edit-btn { background-color: #0a84ff; color: white; margin-right: 3px; } .delete-btn { background-color: #ff453a; color: white; }
         
         .status-badge { text-align: center; font-weight: 600; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
         .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
@@ -247,7 +252,6 @@
                     <button type="button" class="sub-tab-btn active" onclick="switchLiveSubTab('style2', this)">Style 2</button>
                 </div>
 
-                <!-- STYLE 2 ONLY -->
                 <div id="live-sub-style2" class="live-sub-group active">
                     <label>Number of Live Username Inputs (1 - 8 Max)</label>
                     <input type="number" id="input-s2-host-count" min="1" max="8" value="1" oninput="handleStyle2CountChange(this.value, false)" onchange="handleStyle2CountChange(this.value, true)" onblur="handleStyle2CountChange(this.value, true)">
@@ -1459,7 +1463,7 @@ NEWS</textarea></div>
                     if (row.cells[2]) {
                         const tag = document.createElement('div');
                         tag.className = 'now-playing-tag';
-                        tag.textContent = 'NOW PLAYING';
+                        tag.textContent = 'LIVE';
                         row.cells[2].appendChild(tag);
                     }
                 } else {
@@ -1565,10 +1569,7 @@ NEWS</textarea></div>
                     if (isSched && item.end && item.end !== '00:00:00') {
                         lastScheduledEndTime = item.end;
                     }
-                    const modeTag = isSched
-                        ? `<span class="sched-tag">TIMED → ${item.end || ''}</span>`
-                        : `<span class="shuffle-tag">SHUFFLE</span>`;
-                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text">${displayName}</span>${modeTag}</td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text" title="${displayName.replace(/"/g, '&quot;')}">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
