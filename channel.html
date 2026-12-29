@@ -16,6 +16,13 @@
             --accent-color: transparent;
             --text-light: #ffffff;
             --font-main: 'Roboto', sans-serif;
+            --style2-border-color: #ffd700;
+            --style2-border-glow: rgba(255, 215, 0, 0.35);
+            /* Inner rectangle insets for the Style 2 background frame image */
+            --s2-frame-top: 13.5%;
+            --s2-frame-bottom: 16%;
+            --s2-frame-left: 8%;
+            --s2-frame-right: 8%;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -24,6 +31,10 @@
             background-color: var(--primary-bg); width: 100vw; height: 100vh; 
             display: flex; justify-content: center; align-items: center;
             font-family: var(--font-main); overflow: hidden !important; touch-action: none; 
+        }
+
+        main, main *, iframe, video, img {
+            pointer-events: none !important;
         }
 
         main { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
@@ -36,8 +47,211 @@
             aspect-ratio: 16 / 9;
         }
 
-        .player-wrapper iframe {
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none;
+        .player-wrapper > iframe {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; z-index: 1; pointer-events: none !important;
+        }
+
+        /* LIVE STYLE 2 NEWS STAGE (BACKGROUND FRAME -> IFRAMES -> LOGOS/TICKERS) */
+        #live-style2-stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: none;
+            background: #000000;
+            overflow: hidden;
+        }
+
+        /* Background frame image/video behind all iframes, logos, and overlays */
+        #style2-frame-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none !important;
+            display: none;
+        }
+
+        #style2-frame-img,
+        #style2-frame-vid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            display: none;
+            pointer-events: none !important;
+        }
+
+        .style2-split-area {
+            position: absolute;
+            top: var(--s2-frame-top);
+            bottom: var(--s2-frame-bottom);
+            left: var(--s2-frame-left);
+            right: var(--s2-frame-right);
+            display: block;
+            z-index: 2;
+            background: transparent;
+            overflow: hidden;
+            transition: top 0.4s ease, bottom 0.4s ease, left 0.4s ease, right 0.4s ease;
+        }
+
+        .style2-split-area.no-frame-pad {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+        }
+
+        .style2-split-area.no-transition #style2-host-box,
+        .style2-split-area.no-transition #style2-clip-box,
+        .style2-split-area.no-transition .host-slot {
+            transition: none !important;
+        }
+
+        /* Transparent full-stage layer holding individually positioned live boxes */
+        #style2-host-box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none !important;
+            box-shadow: none !important;
+            pointer-events: none !important;
+            z-index: 2;
+            opacity: 1;
+            transition: opacity 0.35s ease;
+        }
+
+        #style2-host-box.host-box-hidden {
+            opacity: 0;
+            pointer-events: none !important;
+        }
+
+        .style2-hosts-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        /* Individual Live Box (fills inner rectangle when framed, or full screen when unframed) */
+        .host-slot {
+            position: absolute;
+            background: #000000;
+            overflow: hidden;
+            border: none;
+            pointer-events: none !important;
+            z-index: 2;
+            transition:
+                left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                top 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                opacity 0.35s ease,
+                border-color 0.35s ease,
+                box-shadow 0.35s ease;
+        }
+
+        /* Individual Clip Player Box (video embeds, direct video files, and images) */
+        #style2-clip-box {
+            position: absolute;
+            background: #000000;
+            overflow: hidden;
+            border: none;
+            pointer-events: none !important;
+            z-index: 3;
+            transition:
+                left 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                top 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                width 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                height 0.45s cubic-bezier(0.25, 0.8, 0.25, 1),
+                opacity 0.35s ease,
+                border-color 0.35s ease,
+                box-shadow 0.35s ease;
+        }
+
+        /* Box borders controlled independently via style2_show_border & style2_border_color (framed & fullscreen) */
+        .style2-split-area.show-box-borders .host-slot,
+        .style2-split-area.show-box-borders #style2-clip-box {
+            border: clamp(1px, 0.16vw, 3px) solid var(--style2-border-color, #ffd700);
+        }
+
+        .style2-split-area.show-box-borders .host-slot.focused {
+            border-color: var(--style2-border-color, #ffd700);
+            box-shadow: 0 0 12px var(--style2-border-glow, rgba(255, 215, 0, 0.35));
+            z-index: 3;
+        }
+
+        .style2-split-area.show-box-borders #style2-clip-box.focused {
+            border-color: var(--style2-border-color, #ffd700);
+            box-shadow: 0 0 12px var(--style2-border-glow, rgba(255, 215, 0, 0.35));
+            z-index: 4;
+        }
+
+        .host-slot.slot-hidden,
+        .style2-split-area.show-box-borders .host-slot.slot-hidden {
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
+        }
+
+        /* Hidden clip box stays mounted behind live hosts so the next clip preloads ready to play */
+        #style2-clip-box.pane-hidden,
+        .style2-split-area.show-box-borders #style2-clip-box.pane-hidden {
+            border: none !important;
+            box-shadow: none !important;
+            opacity: 0 !important;
+            z-index: 1 !important;
+            pointer-events: none !important;
+        }
+
+        .host-slot iframe,
+        #style2-clip-box > iframe {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: none;
+            pointer-events: none !important;
+        }
+
+        .host-slot video,
+        #style2-clip-box > video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            object-fit: cover;
+            object-position: center center;
+            background: #000000;
+            pointer-events: none !important;
+        }
+
+        #style2-clip-box > img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            object-fit: contain;
+            object-position: center center;
+            background: #000000;
+            pointer-events: none !important;
         }
 
         #overlay-scaler {
@@ -47,7 +261,7 @@
             width: 1920px;
             height: 1080px;
             transform-origin: top left;
-            pointer-events: none;
+            pointer-events: none !important;
             z-index: 10;
         }
 
@@ -164,25 +378,47 @@
     <main>
         <section class="player-wrapper">
             <iframe id="video-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+
+            <!-- LIVE STYLE 2: BACKGROUND FRAME (z:1) -> LIVE BOXES & CLIP/IMAGE (z:2/3) -> LOGOS/TICKERS (z:10) -->
+            <div id="live-style2-stage">
+                <div id="style2-frame-overlay">
+                    <img id="style2-frame-img" src="" />
+                    <video id="style2-frame-vid" autoplay loop muted playsinline></video>
+                </div>
+                <div id="style2-split-area" class="style2-split-area">
+                    <div id="style2-host-box">
+                        <div id="style2-hosts-grid" class="style2-hosts-grid"></div>
+                    </div>
+                    <div id="style2-clip-box" class="pane-hidden">
+                        <iframe id="style2-clip-iframe" src="" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+                        <video id="style2-clip-video" autoplay playsinline style="display:none;"></video>
+                        <img id="style2-clip-image" src="" alt="" style="display:none;" />
+                    </div>
+                </div>
+            </div>
             
             <div id="overlay-scaler">
 
                 <div id="top-image-slider">
                     <img id="top-slide-img" style="display:none; width:100%; height:100%; object-fit:fill;" />
+                    <video id="top-slide-vid" autoplay muted playsinline style="display:none; width:100%; height:100%; object-fit:fill;"></video>
                 </div>
                 
                 <div id="logo1">
                     <img id="logo1-img" style="width:100%; height:100%; object-fit:cover; display:none;" />
+                    <video id="logo1-vid" autoplay loop muted playsinline style="width:100%; height:100%; object-fit:cover; display:none;"></video>
                 </div>
 
                 <div id="logo">
                     <img id="logo-img" style="width:100%; height:100%; object-fit:cover; display:none;" />
+                    <video id="logo-vid" autoplay loop muted playsinline style="width:100%; height:100%; object-fit:cover; display:none;"></video>
                 </div>
 
                 <div class="news-broadcaster-container">
                     
                     <div id="breaking-box" class="breaking-box">
                         <div id="brk-text-content">BREAKING NEWS</div>
+                        <video id="brk-video" autoplay loop muted playsinline style="display:none; width:100%; height:100%; object-fit:cover; pointer-events:none;"></video>
                         <img id="brk-image" style="display:none; width:100%; height:100%; object-fit:cover;" />
                     </div>
                     
@@ -193,6 +429,7 @@
                     <div class="news-row" id="row-breaking">
                         <div id="ticker1-container" class="ticker-slider-container" style="position:relative;">
                             <img id="ticker1-bg-img" style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; display:none; z-index:0;">
+                            <video id="ticker1-bg-vid" autoplay loop muted playsinline style="position:absolute; top:0; left:0; width:100%; height:100%; object-fit:cover; display:none; z-index:0;"></video>
                             
                             <div class="ticker-slider" style="position:relative; z-index:1;">
                                 <div id="breaking-intro" class="breaking-intro">&#128680; BREAKING NEWS &#128680;</div>
@@ -220,6 +457,11 @@
         const supabaseKey = 'sb_publishable_R-ik0luMifvjFakpfDr3cA_8kIGVVQP';
         const db = window.supabase.createClient(supabaseUrl, supabaseKey);
 
+        const MAX_STYLE2_HOSTS = 8;
+        const CLIP_BOX_AR = 16 / 9;
+        // 0 = keep news clip image on screen until operator switches; set e.g. 15000 (15s) to auto-return to Host Full & preload next clip
+        const IMAGE_CLIP_AUTO_ADVANCE_MS = 0;
+
         const urlParams = new URLSearchParams(window.location.search);
         const OPERATOR_CODE = urlParams.get('code') || urlParams.get('c');
 
@@ -229,6 +471,30 @@
         }
 
         let isOperatorAllowed = true;
+        let isLiveMode = false;
+        let activeStyle2HostSlots = [];
+        let activeStyle2ClipUrl = '';
+        let activeStyle2ClipAt = null;
+        let activeStyle2ClipType = '';
+        let activeStyle2ClipState = '';
+        let activeStyle2FrameUrl = '';
+        let activeStyle2BorderColor = '';
+        let latestOperatorRow = null;
+        let lastStyle2LayoutSig = '';
+        let isFinishingClip = false;
+        let finishedClipAtGuard = 0;
+        let clipEndSeq = 0;
+        let clipImageTimer = null;
+        let ytHandshakeTimer = null;
+        let ytPlayFallbackTimer = null;
+        let ytClipReady = false;
+        let ytClipHasStarted = false;
+        let ytClipState = null;
+        let ytPendingPlay = false;
+        let smoothFitRaf = null;
+        const lastIframeSizes = new WeakMap();
+        let isInstantMode = false;
+        let lastInstantPlayAt = null;
         const playerWrapper = document.querySelector('.player-wrapper');
 
         let data = { urlPlaylist: [], aptsText: [], sliderText: [], sliderPlaylist: [], settings: null };
@@ -236,8 +502,1049 @@
         let breakTimeout1, breakTimeout2; 
         let aptsCurrentIndex = 0; let aptsTickerTimeout = null;
 
+        function normalizeHexColor(val, fallback = '#ffd700') {
+            const raw = String(val || '').trim().toLowerCase();
+            return /^#[0-9a-f]{6}$/.test(raw) ? raw : fallback;
+        }
+
+        function hexToRgba(hex, alpha = 0.35) {
+            const clean = normalizeHexColor(hex, '#ffd700').slice(1);
+            const r = parseInt(clean.slice(0, 2), 16);
+            const g = parseInt(clean.slice(2, 4), 16);
+            const b = parseInt(clean.slice(4, 6), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function getCssPercentVar(varName, fallbackPct) {
+            const raw = getComputedStyle(document.documentElement).getPropertyValue(varName);
+            const parsed = parseFloat(raw);
+            return isNaN(parsed) ? fallbackPct : parsed;
+        }
+
+        /* Convert Dropbox share URLs (?dl=0 / ?dl=1) to inline direct links (?raw=1) for <img> and <video> */
+        function normalizeDirectMediaUrl(url) {
+            const raw = (url || '').trim();
+            if (!raw) return '';
+            try {
+                const parsed = new URL(raw);
+                const host = parsed.hostname.toLowerCase();
+                if (host === 'www.dropbox.com' || host === 'dropbox.com') {
+                    parsed.searchParams.delete('dl');
+                    parsed.searchParams.set('raw', '1');
+                    return parsed.toString();
+                }
+                if (host.endsWith('dropboxusercontent.com')) {
+                    parsed.searchParams.delete('dl');
+                    return parsed.toString();
+                }
+            } catch (e) {}
+            return raw;
+        }
+
+        function isDirectVideoFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
+        }
+
+        function isDirectImageFile(url) {
+            if (!url) return false;
+            const clean = normalizeDirectMediaUrl(url);
+            try {
+                const parsed = new URL(clean);
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(parsed.pathname)) return true;
+            } catch (e) {
+                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true;
+            }
+            return false;
+        }
+
+        function isYoutubeLink(url) {
+            return Boolean(url && (url.includes('youtube.com') || url.includes('youtu.be')));
+        }
+
+        function secToTwitchTime(s) {
+            const total = Math.max(0, Math.floor(s));
+            const h = Math.floor(total / 3600);
+            const m = Math.floor((total % 3600) / 60);
+            const sec = total % 60;
+            return `${h}h${m}m${sec}s`;
+        }
+
+        function extractKickUsername(input) {
+            const raw = (input || '').trim();
+            if (!raw) return '';
+            if (raw.toLowerCase().includes('kick.com')) {
+                try {
+                    const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
+                    const parts = parsed.pathname.split('/').filter(Boolean);
+                    if (parts.length > 0) return parts[0];
+                } catch (e) {}
+            }
+            return raw.replace(/^@/, '');
+        }
+
+        function parseStyle2HostChannels(opData) {
+            let list = [];
+            if (opData && opData.style2_hosts) {
+                if (Array.isArray(opData.style2_hosts)) {
+                    list = opData.style2_hosts.map(x => extractKickUsername(String(x || ''))).filter(Boolean);
+                } else if (typeof opData.style2_hosts === 'string') {
+                    try {
+                        const parsed = JSON.parse(opData.style2_hosts);
+                        if (Array.isArray(parsed)) {
+                            list = parsed.map(x => extractKickUsername(String(x || ''))).filter(Boolean);
+                        }
+                    } catch (e) {}
+                }
+            }
+            if (list.length === 0 && opData && opData.twitch_username) {
+                const fallback = extractKickUsername(opData.twitch_username);
+                if (fallback) list = [fallback];
+            }
+            const savedCount = parseInt(opData && opData.style2_host_count, 10);
+            const maxAllowed = (!isNaN(savedCount) && savedCount >= 1)
+                ? Math.min(savedCount, MAX_STYLE2_HOSTS)
+                : MAX_STYLE2_HOSTS;
+            return list.slice(0, maxAllowed);
+        }
+
+        function getTwitchParentsQuery() {
+            const parents = new Set();
+            if (window.location.hostname) parents.add(window.location.hostname);
+            const paramParent = urlParams.get('parent');
+            if (paramParent) parents.add(paramParent);
+            try {
+                if (document.referrer) {
+                    const refHost = new URL(document.referrer).hostname;
+                    if (refHost) parents.add(refHost);
+                }
+            } catch (e) {}
+            if (parents.size === 0) parents.add('stream-ten-eosin.vercel.app');
+            return Array.from(parents).map(p => `parent=${encodeURIComponent(p)}`).join('&');
+        }
+
+        function buildEmbedUrl(videoUrl, offsetSeconds = 0, isMuted = false, autoplay = true) {
+            let fullUrl = videoUrl;
+            let videoId = null; let playlistId = null; let twitchVideoId = null; let kickChannel = null;
+            try {
+                let ytMatch = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/))([^&#?]+)/);
+                if (ytMatch && ytMatch[1]) videoId = ytMatch[1];
+                let parsed = new URL(videoUrl);
+                if (parsed.searchParams.has('v')) videoId = parsed.searchParams.get('v');
+                if (parsed.searchParams.has('list')) playlistId = parsed.searchParams.get('list');
+                if (parsed.hostname.includes('kick.com')) {
+                    kickChannel = extractKickUsername(videoUrl);
+                } else if (parsed.hostname.includes('twitch.tv')) {
+                    if (parsed.searchParams.has('video')) {
+                        twitchVideoId = parsed.searchParams.get('video');
+                    } else {
+                        const vidMatch = parsed.pathname.match(/\/(?:videos|v)\/(\d+)/i);
+                        if (vidMatch && vidMatch[1]) twitchVideoId = 'v' + vidMatch[1];
+                    }
+                }
+            } catch(e){}
+
+            const ap = autoplay ? 1 : 0;
+            const apBool = autoplay ? 'true' : 'false';
+            const muteFlag = isMuted ? 1 : 0;
+            const muteBool = isMuted ? 'true' : 'false';
+            const originParam = (window.location.origin && window.location.origin !== 'null')
+                ? `&origin=${encodeURIComponent(window.location.origin)}`
+                : '';
+
+            if (kickChannel) {
+                fullUrl = `https://player.kick.com/${encodeURIComponent(kickChannel)}?autoplay=${apBool}&muted=${muteBool}`;
+            } else if (twitchVideoId) {
+                fullUrl = `https://player.twitch.tv/?video=${encodeURIComponent(twitchVideoId)}&${getTwitchParentsQuery()}&autoplay=${apBool}&muted=${muteBool}&time=${secToTwitchTime(offsetSeconds)}`;
+            } else if (playlistId && !videoId) {
+                fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${originParam}&mute=${muteFlag}&start=${Math.floor(offsetSeconds)}`;
+            } else if (videoId) {
+                fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1${originParam}&mute=${muteFlag}&start=${Math.floor(offsetSeconds)}`;
+                if(playlistId) fullUrl += `&list=${playlistId}`;
+            } else {
+                const sep = videoUrl.includes('?') ? '&' : '?';
+                fullUrl += `${sep}autoplay=${ap}&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
+            }
+            return fullUrl;
+        }
+
+        /* Cover/crop scaling equivalent of object-fit: cover for 16:9 iframes so faces are never stretched */
+        function fitIframeToBox(boxW, boxH, iframeEl) {
+            if (!iframeEl || boxW <= 0 || boxH <= 0) return;
+            const ratio = 16 / 9;
+            let w, h;
+            if (boxW / boxH > ratio) {
+                w = boxW;
+                h = boxW / ratio;
+            } else {
+                h = boxH;
+                w = boxH * ratio;
+            }
+            const nextW = Math.ceil(w * 1.02);
+            const nextH = Math.ceil(h * 1.02);
+            const prev = lastIframeSizes.get(iframeEl);
+            if (!prev || Math.abs(prev.w - nextW) >= 1 || Math.abs(prev.h - nextH) >= 1) {
+                lastIframeSizes.set(iframeEl, { w: nextW, h: nextH });
+                iframeEl.style.width = nextW + 'px';
+                iframeEl.style.height = nextH + 'px';
+            }
+        }
+
+        function fitStyle2InnerMedia() {
+            const stage = document.getElementById('live-style2-stage');
+            if (!stage || stage.style.display === 'none') return;
+
+            const hostSlots = document.querySelectorAll('#style2-hosts-grid .host-slot');
+            hostSlots.forEach(slot => {
+                const w = slot.clientWidth;
+                const h = slot.clientHeight;
+                const iframe = slot.querySelector('iframe');
+                if (w > 0 && h > 0 && iframe) {
+                    fitIframeToBox(w, h, iframe);
+                }
+            });
+
+            const clipBox = document.getElementById('style2-clip-box');
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            if (clipBox && clipIframe && clipBox.clientWidth > 0 && clipBox.clientHeight > 0) {
+                fitIframeToBox(clipBox.clientWidth, clipBox.clientHeight, clipIframe);
+            }
+        }
+
+        function animateStyle2Fit(durationMs = 550) {
+            if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
+            const start = performance.now();
+            const step = (now) => {
+                fitStyle2InnerMedia();
+                if (now - start < durationMs) {
+                    smoothFitRaf = requestAnimationFrame(step);
+                } else {
+                    smoothFitRaf = null;
+                }
+            };
+            smoothFitRaf = requestAnimationFrame(step);
+        }
+
+        /* ----- FULL-RECTANGLE TV NEWS DEBATE GEOMETRY ENGINE ----- */
+        /* Frame ON: fills the entire inner rectangle defined by --s2-frame-* CSS vars. */
+        /* Frame OFF: fills the entire 16:9 screen. */
+        /* Borders ON/OFF works independently in BOTH modes (with crisp gap spacing when ON). */
+        function getStyle2StageMetrics(opData) {
+            const showFrame = opData.style2_show_frame !== false;
+            const showBorder = opData.style2_show_border !== false;
+            const borderColor = normalizeHexColor(opData.style2_border_color, '#ffd700');
+            const frameUrl = (opData.style2_frame_url || '').trim();
+            const hasActiveFrame = showFrame && frameUrl !== '';
+            const pw = (playerWrapper && playerWrapper.clientWidth > 0) ? playerWrapper.clientWidth : 1920;
+            const ph = (playerWrapper && playerWrapper.clientHeight > 0) ? playerWrapper.clientHeight : 1080;
+
+            const topPct = getCssPercentVar('--s2-frame-top', 13.5) / 100;
+            const bottomPct = getCssPercentVar('--s2-frame-bottom', 16) / 100;
+            const leftPct = getCssPercentVar('--s2-frame-left', 8) / 100;
+            const rightPct = getCssPercentVar('--s2-frame-right', 8) / 100;
+
+            const W = hasActiveFrame ? pw * (1 - leftPct - rightPct) : pw;
+            const H = hasActiveFrame ? ph * (1 - topPct - bottomPct) : ph;
+            return { W, H, hasActiveFrame, showFrame, showBorder, borderColor };
+        }
+
+        function getStyle2Mode(opData) {
+            const showVideo = opData.style2_show_video !== false;
+            const clipUrl = (opData.style2_clip_url || '').trim();
+            const rawFocus = opData.style2_focus || 'host_full';
+            if (showVideo && clipUrl) {
+                return (rawFocus === 'clip_full' || rawFocus === 'video') ? 'clip_full' : 'split';
+            }
+            return 'host_full';
+        }
+
+        function applyBoxRect(el, rect) {
+            if (!el || !rect) return;
+            el.style.left = rect.x.toFixed(2) + 'px';
+            el.style.top = rect.y.toFixed(2) + 'px';
+            el.style.width = rect.w.toFixed(2) + 'px';
+            el.style.height = rect.h.toFixed(2) + 'px';
+        }
+
+        /* Add a 0.5px interior overlap only when borderless/gapless to avoid 1px subpixel hairlines */
+        function makeBoxRect(x, y, w, h, rightEdge, bottomEdge, gap) {
+            const overlap = gap === 0 ? 0.5 : 0;
+            return {
+                x,
+                y,
+                w: w + (rightEdge ? 0 : overlap),
+                h: h + (bottomEdge ? 0 : overlap)
+            };
+        }
+
+        function fillColumnRects(x, y, colW, totalH, count, gap, isRightEdge, isBottomEdge) {
+            const rects = [];
+            const availH = Math.max(1, totalH - gap * Math.max(0, count - 1));
+            const cellH = availH / count;
+            for (let i = 0; i < count; i++) {
+                const cy = y + i * (cellH + gap);
+                rects.push(makeBoxRect(x, cy, colW, cellH, isRightEdge, isBottomEdge && i === count - 1, gap));
+            }
+            return rects;
+        }
+
+        function fillRowRects(x, y, totalW, rowH, count, gap, isRightEdge, isBottomEdge) {
+            const rects = [];
+            const availW = Math.max(1, totalW - gap * Math.max(0, count - 1));
+            const cellW = availW / count;
+            for (let i = 0; i < count; i++) {
+                const cx = x + i * (cellW + gap);
+                rects.push(makeBoxRect(cx, y, cellW, rowH, isRightEdge && i === count - 1, isBottomEdge, gap));
+            }
+            return rects;
+        }
+
+        function computeGridCellRects(rowCounts, W, H, gap) {
+            const numRows = rowCounts.length;
+            const availH = Math.max(1, H - gap * Math.max(0, numRows - 1));
+            const rowH = availH / numRows;
+            let rects = [];
+            for (let r = 0; r < numRows; r++) {
+                const ry = r * (rowH + gap);
+                rects = rects.concat(fillRowRects(0, ry, W, rowH, rowCounts[r], gap, true, r === numRows - 1));
+            }
+            return rects;
+        }
+
+        /* Host #1 full-height left (50%) + 2 stacked guests right (50%) */
+        function computeAnchor3Rects(W, H, gap) {
+            const availW = Math.max(2, W - gap);
+            const leftW = availW * 0.5;
+            const rightW = availW - leftW;
+            return [
+                makeBoxRect(0, 0, leftW, H, false, true, gap),
+                ...fillColumnRects(leftW + gap, 0, rightW, H, 2, gap, true, true)
+            ];
+        }
+
+        /* Host #1 full-height left (50%) + 2x2 guest grid right (50%) — equal box aspect ratio on all 5 */
+        function computeAnchor5Rects(W, H, gap) {
+            const availW = Math.max(2, W - gap);
+            const leftW = availW * 0.5;
+            const rightW = availW - leftW;
+            const availRightH = Math.max(2, H - gap);
+            const cellH = availRightH * 0.5;
+            const availRightW = Math.max(2, rightW - gap);
+            const cellW = availRightW * 0.5;
+            const rx = leftW + gap;
+            return [
+                makeBoxRect(0, 0, leftW, H, false, true, gap),
+                makeBoxRect(rx, 0, cellW, cellH, false, false, gap),
+                makeBoxRect(rx + cellW + gap, 0, rightW - cellW - gap, cellH, true, false, gap),
+                makeBoxRect(rx, cellH + gap, cellW, H - cellH - gap, false, true, gap),
+                makeBoxRect(rx + cellW + gap, cellH + gap, rightW - cellW - gap, H - cellH - gap, true, true, gap)
+            ];
+        }
+
+        function computeHostFullRects(count, W, H, gap) {
+            const isWideFrame = (W / Math.max(1, H)) >= 1.95;
+            switch (count) {
+                case 1: return [{ x: 0, y: 0, w: W, h: H }];
+                case 2: return computeGridCellRects([2], W, H, gap);
+                case 3: return isWideFrame ? computeGridCellRects([3], W, H, gap) : computeAnchor3Rects(W, H, gap);
+                case 4: return computeGridCellRects([2, 2], W, H, gap);
+                case 5: return computeAnchor5Rects(W, H, gap);
+                case 6: return computeGridCellRects([3, 3], W, H, gap);
+                case 7: return computeGridCellRects([4, 3], W, H, gap);
+                case 8:
+                default: return computeGridCellRects([4, 4], W, H, gap);
+            }
+        }
+
+        function computeSplitLayout(count, W, H, gap) {
+            const isWideFrame = (W / Math.max(1, H)) >= 1.95;
+            let hostRects = [];
+            let clipRect;
+
+            if (count === 1) {
+                const availW = Math.max(2, W - gap);
+                const lw = availW * 0.34;
+                hostRects = fillColumnRects(0, 0, lw, H, 1, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
+            } else if (count === 2) {
+                const availW = Math.max(2, W - gap);
+                const lw = availW * (isWideFrame ? 0.30 : 0.28);
+                hostRects = fillColumnRects(0, 0, lw, H, 2, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
+            } else if (count === 3) {
+                const availW = Math.max(2, W - gap);
+                const lw = availW * (isWideFrame ? 0.25 : 0.22);
+                hostRects = fillColumnRects(0, 0, lw, H, 3, gap, false, true);
+                clipRect = makeBoxRect(lw + gap, 0, availW - lw, H, true, true, gap);
+            } else if (count === 4) {
+                const availW = Math.max(3, W - 2 * gap);
+                const sideW = availW * 0.20;
+                const cw = availW - sideW * 2;
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, H, 2, gap, false, true),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 2, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
+            } else if (count === 5) {
+                if (isWideFrame) {
+                    const availW = Math.max(3, W - 2 * gap);
+                    const sideW = availW * 0.19;
+                    const cw = availW - sideW * 2;
+                    hostRects = [
+                        ...fillColumnRects(0, 0, sideW, H, 3, gap, false, true),
+                        ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 2, gap, true, true)
+                    ];
+                    clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
+                } else {
+                    const availH = Math.max(2, H - gap);
+                    const topH = availH * (2 / 3);
+                    const botH = availH - topH;
+                    const availTopW = Math.max(2, W - gap);
+                    const cw = Math.min(availTopW * (2 / 3), topH * CLIP_BOX_AR);
+                    const lw = availTopW - cw;
+                    hostRects = [
+                        ...fillColumnRects(0, 0, lw, topH, 2, gap, false, false),
+                        ...fillRowRects(0, topH + gap, W, botH, 3, gap, true, true)
+                    ];
+                    clipRect = makeBoxRect(lw + gap, 0, cw, topH, true, false, gap);
+                }
+            } else if (count === 6) {
+                const availW = Math.max(3, W - 2 * gap);
+                const sideW = availW * 0.19;
+                const cw = availW - sideW * 2;
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, H, 3, gap, false, true),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, H, 3, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, H, false, true, gap);
+            } else {
+                // 7 or 8 hosts: 2 left | exact 16:9 clip | 2 right + bottom row (3 or 4)
+                const availH = Math.max(2, H - gap);
+                const topH = availH * (2 / 3);
+                const botH = availH - topH;
+                const availTopW = Math.max(3, W - 2 * gap);
+                let cw = Math.min(availTopW, topH * CLIP_BOX_AR);
+                const sideW = Math.max(1, (availTopW - cw) / 2);
+                cw = Math.max(1, availTopW - sideW * 2);
+                hostRects = [
+                    ...fillColumnRects(0, 0, sideW, topH, 2, gap, false, false),
+                    ...fillColumnRects(sideW + gap + cw + gap, 0, sideW, topH, 2, gap, true, false),
+                    ...fillRowRects(0, topH + gap, W, botH, count === 7 ? 3 : 4, gap, true, true)
+                ];
+                clipRect = makeBoxRect(sideW + gap, 0, cw, topH, false, false, gap);
+            }
+
+            return { hostRects, clipRect };
+        }
+
+        function layoutStyle2Stage(opData, instant = false) {
+            if (!opData) return;
+            const splitArea = document.getElementById('style2-split-area');
+            const hostBox = document.getElementById('style2-host-box');
+            const hostsGrid = document.getElementById('style2-hosts-grid');
+            const clipBox = document.getElementById('style2-clip-box');
+            if (!splitArea || !hostBox || !hostsGrid || !clipBox) return;
+
+            const slots = Array.from(hostsGrid.children);
+            const count = slots.length;
+            if (count <= 0) return;
+
+            const { W, H, showBorder } = getStyle2StageMetrics(opData);
+            const gap = showBorder ? Math.max(2, Math.round(W * 0.002)) : 0;
+            const mode = getStyle2Mode(opData);
+
+            if (instant) {
+                splitArea.classList.add('no-transition');
+            }
+
+            if (mode === 'clip_full') {
+                hostBox.classList.add('host-box-hidden');
+                // Hold live host boxes at non-zero dimensions behind opacity:0 so WebViews keep streams alive
+                const holdRects = computeHostFullRects(count, W, H, gap);
+                slots.forEach((slot, i) => {
+                    slot.classList.add('slot-hidden');
+                    slot.classList.remove('focused');
+                    if ((instant || !slot.style.width) && holdRects[i]) {
+                        applyBoxRect(slot, holdRects[i]);
+                    }
+                });
+
+                applyBoxRect(clipBox, { x: 0, y: 0, w: W, h: H });
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+            } else if (mode === 'split') {
+                hostBox.classList.remove('host-box-hidden');
+                const { hostRects, clipRect } = computeSplitLayout(count, W, H, gap);
+                slots.forEach((slot, i) => {
+                    slot.classList.remove('slot-hidden', 'focused');
+                    if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
+                });
+
+                applyBoxRect(clipBox, clipRect);
+                clipBox.classList.remove('pane-hidden');
+                clipBox.classList.add('focused');
+            } else {
+                hostBox.classList.remove('host-box-hidden');
+                const hostRects = computeHostFullRects(count, W, H, gap);
+                slots.forEach((slot, i) => {
+                    slot.classList.remove('slot-hidden');
+                    slot.classList.add('focused');
+                    if (hostRects[i]) applyBoxRect(slot, hostRects[i]);
+                });
+
+                // Keep hidden clip sized to the active stage behind hosts so next clip/image preloads ready to display
+                applyBoxRect(clipBox, { x: 0, y: 0, w: W, h: H });
+                clipBox.classList.add('pane-hidden');
+                clipBox.classList.remove('focused');
+            }
+
+            if (instant) {
+                void splitArea.offsetWidth;
+                splitArea.classList.remove('no-transition');
+            }
+        }
+
+        function startYoutubeClipHandshake(iframeEl) {
+            clearInterval(ytHandshakeTimer);
+            let attempts = 0;
+            ytHandshakeTimer = setInterval(() => {
+                attempts++;
+                if (!iframeEl || !iframeEl.contentWindow || attempts > 20) {
+                    clearInterval(ytHandshakeTimer);
+                    return;
+                }
+                try {
+                    iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 'style2-clip' }), '*');
+                    iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }), '*');
+                } catch (e) {}
+            }, 400);
+        }
+
+        function triggerYoutubePlay(iframeEl) {
+            if (!iframeEl || !iframeEl.contentWindow) return;
+            try {
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'unMute', args: [] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'seekTo', args: [0, true] }), '*');
+                iframeEl.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'playVideo', args: [] }), '*');
+            } catch (e) {}
+        }
+
+        function resetStyle2ClipElement() {
+            clearInterval(ytHandshakeTimer);
+            clearTimeout(ytPlayFallbackTimer);
+            clearTimeout(clipImageTimer);
+            clipImageTimer = null;
+            ytClipReady = false;
+            ytClipHasStarted = false;
+            ytClipState = null;
+            ytPendingPlay = false;
+
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            const clipImage = document.getElementById('style2-clip-image');
+            if (clipIframe) {
+                clipIframe.onload = null;
+                lastIframeSizes.delete(clipIframe);
+                clipIframe.src = '';
+                clipIframe.style.display = 'none';
+            }
+            if (clipVideo) {
+                clipVideo.onended = null;
+                clipVideo.onerror = null;
+                try { clipVideo.pause(); clipVideo.removeAttribute('src'); clipVideo.load(); } catch(e) {}
+                clipVideo.style.display = 'none';
+            }
+            if (clipImage) {
+                clipImage.onload = null;
+                clipImage.onerror = null;
+                clipImage.removeAttribute('src');
+                clipImage.style.display = 'none';
+            }
+
+            activeStyle2ClipUrl = '';
+            activeStyle2ClipAt = null;
+            activeStyle2ClipType = '';
+            activeStyle2ClipState = '';
+        }
+
+        async function fetchNextStyle2ClipUrl(finishedUrl) {
+            try {
+                const { data: clips, error } = await db
+                    .from('live_style2_clips')
+                    .select('id, url')
+                    .eq('operator_code', OPERATOR_CODE)
+                    .order('id', { ascending: true });
+
+                if (error || !clips || clips.length === 0) return '';
+
+                const target = (finishedUrl || '').trim();
+                const currentIdx = clips.findIndex(c => (c.url || '').trim() === target);
+                if (currentIdx === -1) {
+                    return (clips[0].url || '').trim();
+                }
+                const nextIdx = (currentIdx + 1) % clips.length;
+                return (clips[nextIdx].url || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        // Automatically switch to Host Full and auto-load the next news clip ready to play
+        async function onStyle2ClipEnded() {
+            if (isFinishingClip || !isLiveMode || activeStyle2ClipState !== 'playing') return;
+            isFinishingClip = true;
+            const mySeq = ++clipEndSeq;
+
+            const finishedClipUrl = activeStyle2ClipUrl;
+            const finishedClipAt = activeStyle2ClipAt || 0;
+            finishedClipAtGuard = finishedClipAt;
+
+            // Stop finished clip immediately and return stage to live host(s)
+            resetStyle2ClipElement();
+            if (latestOperatorRow) {
+                latestOperatorRow.style2_show_video = false;
+                latestOperatorRow.style2_focus = 'host_full';
+                latestOperatorRow.style2_clip_url = '';
+                applyStyle2Stage(latestOperatorRow);
+            }
+
+            try {
+                const nextClipUrl = await fetchNextStyle2ClipUrl(finishedClipUrl);
+                if (!isLiveMode || clipEndSeq !== mySeq) return;
+
+                const updatePayload = {
+                    style2_show_video: false,
+                    style2_focus: 'host_full'
+                };
+                if (nextClipUrl) {
+                    updatePayload.style2_clip_url = nextClipUrl;
+                    updatePayload.style2_clip_at = Date.now();
+                }
+
+                const { data: updatedRow } = await db
+                    .from('operators')
+                    .update(updatePayload)
+                    .eq('code', OPERATOR_CODE)
+                    .select()
+                    .maybeSingle();
+
+                if (isLiveMode && clipEndSeq === mySeq) {
+                    const rowToApply = updatedRow
+                        ? Object.assign({}, latestOperatorRow || {}, updatedRow)
+                        : Object.assign({}, latestOperatorRow || {}, updatePayload);
+                    finishedClipAtGuard = 0;
+                    isFinishingClip = false;
+                    applyStyle2Stage(rowToApply);
+                    return;
+                }
+            } catch (e) {}
+
+            setTimeout(() => {
+                if (clipEndSeq === mySeq) {
+                    finishedClipAtGuard = 0;
+                    isFinishingClip = false;
+                }
+            }, 1000);
+        }
+
+        // Listen for YouTube IFrame player state changes from the Style 2 clip player
+        window.addEventListener('message', (event) => {
+            if (!event.data || typeof event.data !== 'string') return;
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            if (!clipIframe || !clipIframe.contentWindow || event.source !== clipIframe.contentWindow) return;
+            try {
+                const msg = JSON.parse(event.data);
+                if (msg.event === 'onReady') {
+                    ytClipReady = true;
+                    clearInterval(ytHandshakeTimer);
+                    if (activeStyle2ClipState === 'playing' && ytPendingPlay) {
+                        triggerYoutubePlay(clipIframe);
+                    }
+                } else if (msg.event === 'infoDelivery') {
+                    ytClipReady = true;
+                    clearInterval(ytHandshakeTimer);
+                    if (msg.info && msg.info.playerState !== undefined) {
+                        ytClipState = msg.info.playerState;
+                        if (msg.info.playerState === 1 || msg.info.playerState === 3) {
+                            ytClipHasStarted = true;
+                            ytPendingPlay = false;
+                            clearTimeout(ytPlayFallbackTimer);
+                        } else if (msg.info.playerState === 0 && activeStyle2ClipState === 'playing') {
+                            onStyle2ClipEnded();
+                        }
+                    }
+                } else if (msg.event === 'onStateChange') {
+                    ytClipState = msg.info;
+                    if (msg.info === 1 || msg.info === 3) {
+                        ytClipHasStarted = true;
+                        ytPendingPlay = false;
+                        clearTimeout(ytPlayFallbackTimer);
+                    } else if (msg.info === 0 && activeStyle2ClipState === 'playing') {
+                        onStyle2ClipEnded();
+                    }
+                }
+            } catch (e) {}
+        });
+
+        function clearStyle2Stage() {
+            clipEndSeq++;
+            isFinishingClip = false;
+            finishedClipAtGuard = 0;
+            if (smoothFitRaf) cancelAnimationFrame(smoothFitRaf);
+
+            const stage = document.getElementById('live-style2-stage');
+            const splitArea = document.getElementById('style2-split-area');
+            const hostBox = document.getElementById('style2-host-box');
+            const hostsGrid = document.getElementById('style2-hosts-grid');
+            const clipBox = document.getElementById('style2-clip-box');
+            const frameOverlay = document.getElementById('style2-frame-overlay');
+            const frameImg = document.getElementById('style2-frame-img');
+            const frameVid = document.getElementById('style2-frame-vid');
+
+            if (stage) stage.style.display = 'none';
+            if (splitArea) {
+                splitArea.classList.remove('show-box-borders', 'no-frame-pad', 'no-transition');
+                splitArea.style.removeProperty('--style2-border-color');
+                splitArea.style.removeProperty('--style2-border-glow');
+            }
+            if (hostBox) hostBox.classList.remove('host-box-hidden');
+            if (hostsGrid) {
+                Array.from(hostsGrid.querySelectorAll('iframe')).forEach(ifr => {
+                    lastIframeSizes.delete(ifr);
+                    ifr.src = '';
+                });
+                hostsGrid.innerHTML = '';
+            }
+            if (clipBox) {
+                clipBox.classList.add('pane-hidden');
+                clipBox.classList.remove('focused');
+                clipBox.style.left = '';
+                clipBox.style.top = '';
+                clipBox.style.width = '';
+                clipBox.style.height = '';
+            }
+            resetStyle2ClipElement();
+            if (frameOverlay) frameOverlay.style.display = 'none';
+            applyMediaLayer(null, frameImg, frameVid);
+
+            activeStyle2HostSlots = [];
+            activeStyle2FrameUrl = '';
+            activeStyle2BorderColor = '';
+            latestOperatorRow = null;
+            lastStyle2LayoutSig = '';
+        }
+
+        function syncStyle2HostSlots(channels) {
+            const hostsGrid = document.getElementById('style2-hosts-grid');
+            if (!hostsGrid) return false;
+
+            const prevCount = hostsGrid.children.length;
+            const count = channels.length;
+
+            while (hostsGrid.children.length > count) {
+                const last = hostsGrid.lastElementChild;
+                const ifr = last.querySelector('iframe');
+                if (ifr) {
+                    lastIframeSizes.delete(ifr);
+                    ifr.src = '';
+                }
+                hostsGrid.removeChild(last);
+            }
+            activeStyle2HostSlots.length = count;
+
+            while (hostsGrid.children.length < count) {
+                const slot = document.createElement('div');
+                slot.className = 'host-slot';
+                const ifr = document.createElement('iframe');
+                ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media');
+                ifr.setAttribute('allowfullscreen', '');
+                slot.appendChild(ifr);
+                hostsGrid.appendChild(slot);
+            }
+
+            // Hold existing Kick live feeds across all size/mode/border/frame transitions; only load when username changes
+            for (let i = 0; i < count; i++) {
+                const ch = channels[i];
+                const chKey = ch.toLowerCase();
+                const prev = activeStyle2HostSlots[i];
+                const slot = hostsGrid.children[i];
+                const ifr = slot.querySelector('iframe');
+                if (!prev || prev.channelKey !== chKey) {
+                    activeStyle2HostSlots[i] = { channel: ch, channelKey: chKey };
+                    ifr.src = `https://player.kick.com/${encodeURIComponent(ch)}?autoplay=true&muted=false`;
+                }
+            }
+
+            return prevCount === 0;
+        }
+
+        function scheduleImageClipAutoAdvance() {
+            clearTimeout(clipImageTimer);
+            clipImageTimer = null;
+            if (IMAGE_CLIP_AUTO_ADVANCE_MS > 0) {
+                clipImageTimer = setTimeout(() => {
+                    onStyle2ClipEnded();
+                }, IMAGE_CLIP_AUTO_ADVANCE_MS);
+            }
+        }
+
+        function syncStyle2ClipFeed(clipUrl, clipAt, mode) {
+            const clipIframe = document.getElementById('style2-clip-iframe');
+            const clipVideo = document.getElementById('style2-clip-video');
+            const clipImage = document.getElementById('style2-clip-image');
+            if (!clipIframe || !clipVideo || !clipImage) return;
+
+            if (!clipUrl) {
+                if (activeStyle2ClipUrl !== '') resetStyle2ClipElement();
+                return;
+            }
+
+            const directUrl = normalizeDirectMediaUrl(clipUrl);
+
+            // In host_full mode, preload the next clip/image muted & hidden so it is ready immediately
+            if (mode === 'host_full') {
+                if (clipUrl !== activeStyle2ClipUrl || clipAt !== activeStyle2ClipAt || activeStyle2ClipState !== 'preloaded') {
+                    resetStyle2ClipElement();
+                    activeStyle2ClipUrl = clipUrl;
+                    activeStyle2ClipAt = clipAt;
+                    activeStyle2ClipState = 'preloaded';
+
+                    if (isDirectImageFile(directUrl)) {
+                        activeStyle2ClipType = 'image';
+                        clipImage.onerror = () => console.warn('News clip image failed to load:', directUrl);
+                        clipImage.style.display = 'block';
+                        clipImage.src = directUrl;
+                    } else if (isDirectVideoFile(directUrl)) {
+                        activeStyle2ClipType = 'html5';
+                        clipVideo.style.display = 'block';
+                        clipVideo.preload = 'auto';
+                        clipVideo.loop = false;
+                        clipVideo.muted = true;
+                        clipVideo.onended = null;
+                        clipVideo.onerror = () => console.warn('News clip video failed to load:', directUrl);
+                        clipVideo.src = directUrl;
+                        clipVideo.load();
+                        try { clipVideo.pause(); } catch(e) {}
+                    } else if (isYoutubeLink(clipUrl)) {
+                        activeStyle2ClipType = 'youtube';
+                        clipIframe.style.display = 'block';
+                        clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                        clipIframe.src = buildEmbedUrl(clipUrl, 0, true, false);
+                    } else {
+                        activeStyle2ClipType = 'iframe';
+                        clipIframe.style.display = 'block';
+                        clipIframe.onload = null;
+                        clipIframe.src = buildEmbedUrl(clipUrl, 0, true, false);
+                    }
+                    fitStyle2InnerMedia();
+                }
+                return;
+            }
+
+            // Playing mode (split or clip_full): promote preloaded media or load fresh
+            const isPreloadedSame = (clipUrl === activeStyle2ClipUrl && clipAt === activeStyle2ClipAt && activeStyle2ClipState === 'preloaded');
+            if (isPreloadedSame) {
+                activeStyle2ClipState = 'playing';
+                if (activeStyle2ClipType === 'image') {
+                    clipImage.style.display = 'block';
+                    scheduleImageClipAutoAdvance();
+                } else if (activeStyle2ClipType === 'html5') {
+                    clipVideo.onended = () => { onStyle2ClipEnded(); };
+                    clipVideo.muted = false;
+                    try { clipVideo.currentTime = 0; } catch(e) {}
+                    clipVideo.play().catch(() => {
+                        clipVideo.muted = true;
+                        clipVideo.play().catch(() => {});
+                    });
+                } else if (activeStyle2ClipType === 'youtube') {
+                    ytPendingPlay = true;
+                    ytClipHasStarted = false;
+                    startYoutubeClipHandshake(clipIframe);
+                    if (ytClipReady) triggerYoutubePlay(clipIframe);
+                    clearTimeout(ytPlayFallbackTimer);
+                    ytPlayFallbackTimer = setTimeout(() => {
+                        if (activeStyle2ClipState === 'playing' && activeStyle2ClipUrl === clipUrl && !ytClipHasStarted && ytClipState !== 1 && ytClipState !== 3) {
+                            ytPendingPlay = false;
+                            clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                            clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                        }
+                    }, 3000);
+                } else {
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                }
+                return;
+            }
+
+            const isNewClip = (clipUrl !== activeStyle2ClipUrl) || (clipAt !== activeStyle2ClipAt) || (activeStyle2ClipState !== 'playing');
+            if (isNewClip) {
+                resetStyle2ClipElement();
+                activeStyle2ClipUrl = clipUrl;
+                activeStyle2ClipAt = clipAt;
+                activeStyle2ClipState = 'playing';
+
+                if (isDirectImageFile(directUrl)) {
+                    activeStyle2ClipType = 'image';
+                    clipImage.onerror = () => console.warn('News clip image failed to load:', directUrl);
+                    clipImage.style.display = 'block';
+                    clipImage.src = directUrl;
+                    scheduleImageClipAutoAdvance();
+                } else if (isDirectVideoFile(directUrl)) {
+                    activeStyle2ClipType = 'html5';
+                    clipVideo.style.display = 'block';
+                    clipVideo.preload = 'auto';
+                    clipVideo.loop = false;
+                    clipVideo.src = directUrl;
+                    clipVideo.muted = false;
+                    clipVideo.onended = () => { onStyle2ClipEnded(); };
+                    clipVideo.onerror = () => console.warn('News clip video failed to load:', directUrl);
+                    clipVideo.play().catch(() => {
+                        clipVideo.muted = true;
+                        clipVideo.play().catch(() => {});
+                    });
+                } else if (isYoutubeLink(clipUrl)) {
+                    activeStyle2ClipType = 'youtube';
+                    clipIframe.style.display = 'block';
+                    clipIframe.onload = () => startYoutubeClipHandshake(clipIframe);
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                } else {
+                    activeStyle2ClipType = 'iframe';
+                    clipIframe.style.display = 'block';
+                    clipIframe.onload = null;
+                    clipIframe.src = buildEmbedUrl(clipUrl, 0, false, true);
+                }
+                fitStyle2InnerMedia();
+            }
+        }
+
+        function applyStyle2Stage(opData) {
+            latestOperatorRow = Object.assign({}, opData);
+            const stage = document.getElementById('live-style2-stage');
+            const splitArea = document.getElementById('style2-split-area');
+            const frameOverlay = document.getElementById('style2-frame-overlay');
+            const frameImg = document.getElementById('style2-frame-img');
+            const frameVid = document.getElementById('style2-frame-vid');
+
+            if (!stage) return;
+            stage.style.display = 'block';
+
+            const channels = parseStyle2HostChannels(opData);
+            const mode = getStyle2Mode(opData);
+            const frameUrl = (opData.style2_frame_url || '').trim();
+            const clipUrl = (opData.style2_clip_url || '').trim();
+            const clipAt = opData.style2_clip_at || 0;
+            const { W, H, hasActiveFrame, showBorder, borderColor } = getStyle2StageMetrics(opData);
+
+            // 1. Background Frame Image/Video (always behind iframes, logos, and overlays)
+            if (hasActiveFrame) {
+                frameOverlay.style.display = 'block';
+                splitArea.classList.remove('no-frame-pad');
+                if (activeStyle2FrameUrl !== frameUrl) {
+                    activeStyle2FrameUrl = frameUrl;
+                    applyMediaLayer(frameUrl, frameImg, frameVid);
+                } else if (frameVid && frameVid.style.display !== 'none' && frameVid.src) {
+                    frameVid.play().catch(() => {});
+                }
+            } else {
+                frameOverlay.style.display = 'none';
+                splitArea.classList.add('no-frame-pad');
+                if (frameVid && !frameVid.paused) {
+                    try { frameVid.pause(); } catch(e) {}
+                }
+                if (activeStyle2FrameUrl !== '' && frameUrl === '') {
+                    activeStyle2FrameUrl = '';
+                    applyMediaLayer(null, frameImg, frameVid);
+                }
+            }
+
+            // 2. Box Borders & Color (independent of frame background toggle; works in both framed & fullscreen)
+            splitArea.classList.toggle('show-box-borders', showBorder);
+            if (activeStyle2BorderColor !== borderColor) {
+                activeStyle2BorderColor = borderColor;
+                splitArea.style.setProperty('--style2-border-color', borderColor);
+                splitArea.style.setProperty('--style2-border-glow', hexToRgba(borderColor, 0.35));
+            }
+
+            // 3. Sync Multi-Host Iframes + Only Re-layout When Stage Metrics / Mode / Toggles Change
+            const isFirstLoad = syncStyle2HostSlots(channels);
+            const layoutSig = `${mode}|${channels.length}|${Math.round(W)}|${Math.round(H)}|${hasActiveFrame ? 1 : 0}|${showBorder ? 1 : 0}`;
+            if (isFirstLoad || layoutSig !== lastStyle2LayoutSig) {
+                lastStyle2LayoutSig = layoutSig;
+                layoutStyle2Stage(opData, isFirstLoad);
+                if (isFirstLoad) {
+                    fitStyle2InnerMedia();
+                } else {
+                    animateStyle2Fit(550);
+                }
+            }
+
+            // 4. Video Clip / Image Feed (plays/shows in split/clip_full, preloads next item in host_full)
+            syncStyle2ClipFeed(clipUrl, clipAt, mode);
+        }
+
+        function handleInstantPlay(instantUrl, instantAt) {
+            if (!instantUrl || !instantAt) return;
+            if (lastInstantPlayAt === null) {
+                lastInstantPlayAt = instantAt;
+                return;
+            }
+            if (instantAt > lastInstantPlayAt) {
+                lastInstantPlayAt = instantAt;
+                isInstantMode = true;
+                isLiveMode = false;
+
+                clearStyle2Stage();
+
+                const player = document.getElementById('video-player');
+                if (player) {
+                    player.style.display = 'block';
+                    player.src = buildEmbedUrl(instantUrl, 0, false, true);
+                }
+            }
+        }
+
+        function applyLiveState(opData) {
+            const videoPlayer = document.getElementById('video-player');
+            const isLive = Boolean(opData && opData.is_live);
+            const channels = parseStyle2HostChannels(opData);
+
+            if (isLive && channels.length > 0) {
+                isLiveMode = true;
+                isInstantMode = false;
+
+                if (videoPlayer) {
+                    videoPlayer.src = '';
+                    videoPlayer.style.display = 'none';
+                }
+                currentVideoIndex = -1;
+
+                applyStyle2Stage(opData);
+            } else {
+                const wasLive = isLiveMode;
+                isLiveMode = false;
+
+                clearStyle2Stage();
+                if (videoPlayer) {
+                    videoPlayer.style.display = 'block';
+                }
+                if (wasLive && !isInstantMode) {
+                    currentVideoIndex = -1;
+                    scheduleVideo();
+                }
+            }
+        }
+
         function stopPlayingAndHide() {
             isOperatorAllowed = false;
+            isLiveMode = false;
+            isInstantMode = false;
             clearTimeout(syncInterval);
             clearTimeout(breakTimeout1);
             clearTimeout(breakTimeout2);
@@ -247,30 +1554,114 @@
             const player = document.getElementById('video-player');
             if (player) player.src = '';
 
+            clearStyle2Stage();
+
+            document.querySelectorAll('video').forEach(v => {
+                try { v.pause(); } catch(e) {}
+            });
+
             currentVideoIndex = -1;
             if (playerWrapper) playerWrapper.style.display = 'none';
         }
 
-        function resumePlayingAndShow() {
+        function resumePlayingAndShow(skipVideoSchedule = false) {
             const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
             isOperatorAllowed = true;
             if (playerWrapper) playerWrapper.style.display = 'block';
 
             if (wasBlocked) {
+                document.querySelectorAll('video').forEach(v => {
+                    if (v.id !== 'style2-clip-video' && v.style.display !== 'none' && v.src) {
+                        v.play().catch(() => {});
+                    }
+                });
                 resizeOverlay();
                 updateMarquees();
                 startImageSlider();
                 startSynchronizedSliders();
                 applyOverlaySettings();
-                scheduleVideo();
+                if (!skipVideoSchedule && !isLiveMode && !isInstantMode) scheduleVideo();
             }
+        }
+
+        function handleRealtimeOperatorUpdate(opData) {
+            if (!opData || new Date(opData.expires_at) < new Date()) {
+                stopPlayingAndHide();
+                return;
+            }
+            const maxDevices = (opData.max_devices !== null && opData.max_devices !== undefined) ? opData.max_devices : 1;
+            if (maxDevices <= 0) {
+                stopPlayingAndHide();
+                return;
+            }
+
+            let effectiveOpData = opData;
+            if (isFinishingClip && finishedClipAtGuard) {
+                if ((opData.style2_clip_at || 0) > finishedClipAtGuard) {
+                    // Operator manually started a newer clip while ending the old one
+                    clipEndSeq++;
+                    isFinishingClip = false;
+                    finishedClipAtGuard = 0;
+                } else if (opData.style2_show_video !== false) {
+                    effectiveOpData = Object.assign({}, opData, {
+                        style2_show_video: false,
+                        style2_focus: 'host_full',
+                        style2_clip_url: ''
+                    });
+                }
+            }
+
+            const wasBlocked = !isOperatorAllowed || (playerWrapper && playerWrapper.style.display === 'none');
+            resumePlayingAndShow(true);
+            handleInstantPlay(effectiveOpData.instant_play_url, effectiveOpData.instant_play_at);
+            applyLiveState(effectiveOpData);
+            if (wasBlocked && !isLiveMode && !isInstantMode) scheduleVideo();
+        }
+
+        function setupRealtimeSync() {
+            db.channel('ch-realtime-' + OPERATOR_CODE)
+                .on(
+                    'postgres_changes',
+                    { event: 'UPDATE', schema: 'public', table: 'operators', filter: `code=eq.${OPERATOR_CODE}` },
+                    (payload) => {
+                        if (payload && payload.new) {
+                            handleRealtimeOperatorUpdate(payload.new);
+                        }
+                    }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'overlay_settings', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'url_playlist', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { currentVideoIndex = -1; loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'apts_text', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'slider_text', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'slider_playlist', filter: `operator_code=eq.${OPERATOR_CODE}` },
+                    () => { loadPlaylist(); }
+                )
+                .subscribe();
         }
 
         async function checkOperatorDeviceLimit() {
             try {
                 const { data: opData, error } = await db
                     .from('operators')
-                    .select('max_devices, expires_at')
+                    .select('*')
                     .eq('code', OPERATOR_CODE)
                     .maybeSingle();
 
@@ -279,14 +1670,8 @@
                     return false;
                 }
 
-                const maxDevices = (opData.max_devices !== null && opData.max_devices !== undefined) ? opData.max_devices : 1;
-                if (maxDevices <= 0) {
-                    stopPlayingAndHide();
-                    return false;
-                } else {
-                    resumePlayingAndShow();
-                    return true;
-                }
+                handleRealtimeOperatorUpdate(opData);
+                return isOperatorAllowed;
             } catch (e) {
                 return isOperatorAllowed;
             }
@@ -294,12 +1679,26 @@
 
         function getBg(c1, c2) { return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`; }
 
-        function applyMediaLayer(url, imgEl) {
-            if (!url) { 
-                if(imgEl) imgEl.style.display = 'none'; 
+        function applyMediaLayer(url, imgEl, vidEl) {
+            const directUrl = normalizeDirectMediaUrl(url);
+            if (!directUrl) { 
+                if (imgEl) { imgEl.style.display = 'none'; imgEl.removeAttribute('src'); }
+                if (vidEl) {
+                    try { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.load(); } catch(e) {}
+                    vidEl.style.display = 'none';
+                }
                 return; 
             }
-            if(imgEl) { imgEl.src = url; imgEl.style.display = 'block'; }
+            if (isDirectVideoFile(directUrl)) {
+                if (vidEl) { vidEl.src = directUrl; vidEl.style.display = 'block'; vidEl.play().catch(() => {}); }
+                if (imgEl) { imgEl.style.display = 'none'; imgEl.removeAttribute('src'); }
+            } else {
+                if (imgEl) { imgEl.src = directUrl; imgEl.style.display = 'block'; }
+                if (vidEl) {
+                    try { vidEl.pause(); vidEl.removeAttribute('src'); vidEl.load(); } catch(e) {}
+                    vidEl.style.display = 'none';
+                }
+            }
         }
 
         function startSynchronizedSliders() {
@@ -372,19 +1771,38 @@
             imageSlideIndex = 0;
             
             const imgEl = document.getElementById('top-slide-img');
+            const vidEl = document.getElementById('top-slide-vid');
+            vidEl.onended = null;
+            vidEl.onerror = null;
 
             const updateSlide = () => {
                 if (!isOperatorAllowed || !data.sliderPlaylist || data.sliderPlaylist.length === 0) return;
-                const mediaUrl = data.sliderPlaylist[imageSlideIndex].image;
+                const mediaUrl = normalizeDirectMediaUrl(data.sliderPlaylist[imageSlideIndex].image);
                 
-                imgEl.src = mediaUrl; 
-                imgEl.style.display = 'block';
-                
-                imgEl.style.animation = 'none'; 
-                imgEl.offsetHeight; 
-                imgEl.style.animation = 'fadeInOut 20s infinite';
-                
-                imageSliderInterval = setTimeout(moveToNext, 20000);
+                if (isDirectVideoFile(mediaUrl)) {
+                    imgEl.style.display = 'none';
+                    vidEl.src = mediaUrl; 
+                    vidEl.style.display = 'block';
+                    vidEl.loop = false;
+                    
+                    vidEl.play().catch(e => {
+                        imageSliderInterval = setTimeout(moveToNext, 5000);
+                    });
+
+                    vidEl.onended = moveToNext;
+                    vidEl.onerror = moveToNext;
+                } else {
+                    vidEl.style.display = 'none';
+                    vidEl.src = '';
+                    imgEl.src = mediaUrl; 
+                    imgEl.style.display = 'block';
+                    
+                    imgEl.style.animation = 'none'; 
+                    imgEl.offsetHeight; 
+                    imgEl.style.animation = 'fadeInOut 20s infinite';
+
+                    imageSliderInterval = setTimeout(moveToNext, 20000);
+                }
             };
             
             const moveToNext = () => {
@@ -402,6 +1820,11 @@
                 const scale = wrapper.clientWidth / 1920;
                 scaler.style.transform = `scale(${scale})`;
             }
+            if (isLiveMode && latestOperatorRow) {
+                lastStyle2LayoutSig = '';
+                layoutStyle2Stage(latestOperatorRow, true);
+            }
+            fitStyle2InnerMedia();
         }
         window.addEventListener('resize', resizeOverlay);
 
@@ -415,7 +1838,7 @@
                 logoNews.style.transform = `translate(${s.logo1_x || 0}px, ${s.logo1_y || 0}px)`;
                 logoNews.style.width = (s.logo1_w || 250) + 'px';
                 logoNews.style.height = (s.logo1_h || 160) + 'px';
-                applyMediaLayer(s.logo_news_url, document.getElementById('logo1-img'));
+                applyMediaLayer(s.logo_news_url, document.getElementById('logo1-img'), document.getElementById('logo1-vid'));
             }
             
             const logoChannel = document.getElementById('logo'); 
@@ -424,7 +1847,7 @@
                 logoChannel.style.transform = `translate(${s.logo_x || 0}px, ${s.logo_y || 0}px)`;
                 logoChannel.style.width = (s.logo_w || 250) + 'px';
                 logoChannel.style.height = (s.logo_h || 180) + 'px';
-                applyMediaLayer(s.logo_channel_url, document.getElementById('logo-img'));
+                applyMediaLayer(s.logo_channel_url, document.getElementById('logo-img'), document.getElementById('logo-vid'));
             }
             
             const promoSlider = document.getElementById('top-image-slider'); 
@@ -472,11 +1895,11 @@
 
                 if (s.brk_box_media && s.brk_box_media.trim() !== '') {
                     brkTextContent.style.display = 'none';
-                    applyMediaLayer(s.brk_box_media, document.getElementById('brk-image'));
+                    applyMediaLayer(s.brk_box_media, document.getElementById('brk-image'), document.getElementById('brk-video'));
                 } else {
                     brkTextContent.innerHTML = s.lbl_break || 'BREAKING\nNEWS';
                     brkTextContent.style.display = 'block';
-                    applyMediaLayer(null, document.getElementById('brk-image'));
+                    applyMediaLayer(null, document.getElementById('brk-image'), document.getElementById('brk-video'));
                 }
             }
 
@@ -499,9 +1922,9 @@
                 
                 if(s.ticker1_media && s.ticker1_media.trim() !== '') {
                     ticker1Container.style.background = 'transparent';
-                    applyMediaLayer(s.ticker1_media, document.getElementById('ticker1-bg-img'));
+                    applyMediaLayer(s.ticker1_media, document.getElementById('ticker1-bg-img'), document.getElementById('ticker1-bg-vid'));
                 } else {
-                    applyMediaLayer(null, document.getElementById('ticker1-bg-img'));
+                    applyMediaLayer(null, document.getElementById('ticker1-bg-img'), document.getElementById('ticker1-bg-vid'));
                 }
 
                 if(s.ticker1_color && breakingText) breakingText.style.color = s.ticker1_color; 
@@ -568,12 +1991,20 @@
                     isOperatorAllowed = true;
                     if (playerWrapper) playerWrapper.style.display = 'block';
                 }
+
+                if (lastInstantPlayAt === null) {
+                    lastInstantPlayAt = opRes.data.instant_play_at || 0;
+                } else {
+                    handleInstantPlay(opRes.data.instant_play_url, opRes.data.instant_play_at);
+                }
+
+                applyLiveState(opRes.data);
                 
                 updateMarquees(); 
                 startImageSlider(); 
                 startSynchronizedSliders(); 
                 applyOverlaySettings(); 
-                scheduleVideo(); 
+                if (!isLiveMode && !isInstantMode) scheduleVideo(); 
 
             } catch (err) { console.error('Failed to load data:', err); }
         }
@@ -640,7 +2071,7 @@
         function timeToSec(t) { if (!t) return 0; const [h, m, s] = t.split(':').map(Number); return (h * 3600) + (m * 60) + s; }
 
         function scheduleVideo() {
-            if (!isOperatorAllowed || !data.urlPlaylist || data.urlPlaylist.length === 0) return;
+            if (!isOperatorAllowed || isLiveMode || isInstantMode || !data.urlPlaylist || data.urlPlaylist.length === 0) return;
             const currentSec = timeToSec(new Date().toTimeString().slice(0, 8)); 
             
             let matchedIndex = -1; 
@@ -688,29 +2119,8 @@
             if (matchedIndex !== -1 && matchedIndex !== currentVideoIndex) {
                 currentVideoIndex = matchedIndex; 
                 const videoUrl = data.urlPlaylist[matchedIndex].url; 
-                let fullUrl = videoUrl;
-                
-                let videoId = null; let playlistId = null;
-                try {
-                    let ytMatch = videoUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/))([^&#?]+)/);
-                    if (ytMatch && ytMatch[1]) videoId = ytMatch[1];
-                    let parsed = new URL(videoUrl);
-                    if (parsed.searchParams.has('v')) videoId = parsed.searchParams.get('v');
-                    if (parsed.searchParams.has('list')) playlistId = parsed.searchParams.get('list');
-                } catch(e){}
-
-                if (playlistId && !videoId) {
-                    fullUrl = `https://www.youtube.com/embed/videoseries?list=${playlistId}&autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
-                } else if (videoId) {
-                    fullUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1&start=${Math.floor(offsetSeconds)}`;
-                    if(playlistId) fullUrl += `&list=${playlistId}`;
-                } else {
-                    const sep = videoUrl.includes('?') ? '&' : '?';
-                    fullUrl += `${sep}autoplay=1&controls=0&modestbranding=1&rel=0&playsinline=1#t=${Math.floor(offsetSeconds)}`;
-                }
-                
                 const player = document.getElementById('video-player'); 
-                if (player) player.src = fullUrl;
+                if (player) player.src = buildEmbedUrl(videoUrl, offsetSeconds, false, true);
             }
         }
 
@@ -733,10 +2143,11 @@
         async function init() {
             if (document.getElementById('display')) document.getElementById('display').textContent = "00:00 AM";
             updateDisplay(); setInterval(updateDisplay, 8000); 
+            setupRealtimeSync();
             await loadPlaylist(); 
             setInterval(loadPlaylist, 5 * 60 * 1000); 
             setInterval(scheduleVideo, 1000); 
-            setInterval(checkOperatorDeviceLimit, 10000);
+            setInterval(checkOperatorDeviceLimit, 2500);
             resizeOverlay();
         }
 
