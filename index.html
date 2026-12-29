@@ -344,7 +344,7 @@
                     <label><i class="fa-solid fa-newspaper"></i> Auto-Fetch News (No AI API Key)</label>
                     <input type="text" id="news-source-url" placeholder="News Website or RSS URL (e.g. tv9telugu.com)" style="margin-bottom:8px;">
                     <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <input type="text" id="news-keyword-input" placeholder="Optional keyword / topic..." style="margin-bottom:0; flex:1; min-width:140px;">
+                        <input type="text" id="news-keyword-input" placeholder="Optional keyword / topic (e.g. Amaravati)..." style="margin-bottom:0; flex:1; min-width:140px;">
                         <button type="button" id="news-mic-btn" class="action-btn" style="width:auto; padding:0 16px; background:#0a84ff;" onclick="startVoiceNews()" title="Speak keyword">
                             <i class="fa-solid fa-microphone"></i>
                         </button>
@@ -359,10 +359,10 @@
                 </div>
 
                 <div id="cat-input-container" style="display:none; margin-bottom:10px;">
-                    <label>Category (e.g. Local News, State News)</label>
+                    <label>Category (e.g. Local News, State News, Amaravati)</label>
                     <textarea id="input-category" placeholder="Leave empty to use default box label..." rows="1"></textarea>
                 </div>
-                <label>Headline Text</label>
+                <label id="lbl-text-input">Headline Text</label>
                 <textarea id="input-text" placeholder="Type news update here..." rows="3"></textarea>
             </div>
 
@@ -1368,6 +1368,8 @@ NEWS</textarea></div>
                 if(type === 'text') {
                     const catContainer = document.getElementById('cat-input-container');
                     if(catContainer) catContainer.style.display = (tbl === 'apts_text') ? 'block' : 'none';
+                    const lblText = document.getElementById('lbl-text-input');
+                    if(lblText) lblText.textContent = (tbl === 'apts_text') ? 'Detailed Text' : 'Headline Text';
                 }
             }
             document.getElementById('table-wrapper').style.display = (type === 'controls' || type === 'live') ? 'none' : 'block';
@@ -1770,36 +1772,61 @@ NEWS</textarea></div>
             const status = document.getElementById('news-fetch-status');
 
             if (!url) {
-                alert("Enter a news website URL or RSS feed URL first (e.g. tv9telugu.com).");
+                alert("Enter a news website URL or RSS feed URL first.");
                 return;
             }
 
             status.style.display = 'block';
-            status.textContent = 'Fetching headlines...';
+            const isScrollNews = (currentTable === 'apts_text');
+            status.textContent = isScrollNews
+                ? 'Fetching detailed news articles for scrolling...'
+                : 'Fetching breaking headlines...';
 
             try {
-                const apiUrl = `https://stream-ten-eosin.vercel.app/api/fetch-news?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=10`;
-                const res = await fetch(apiUrl);
-                const data = await res.json();
+                if (isScrollNews) {
+                    const apiUrl = `https://stream-ten-eosin.vercel.app/api/fetch-scroll-news?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=5`;
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+                    if (!res.ok || !Array.isArray(data.items) || data.items.length === 0) {
+                        status.textContent = data.error || 'No detailed articles found on that page.';
+                        return;
+                    }
 
-                if (!res.ok || !Array.isArray(data.headlines) || data.headlines.length === 0) {
-                    status.textContent = data.error || 'No headlines found on that page.';
-                    return;
+                    // If keyword (e.g. Amaravati) is typed, use it as Category automatically
+                    const manualCat = (document.getElementById('input-category')?.value || '').trim();
+                    const finalCat = q || manualCat || '';
+                    if (finalCat && document.getElementById('input-category')) {
+                        document.getElementById('input-category').value = finalCat;
+                    }
+
+                    const rows = data.items.map(item => ({
+                        operator_code: activeOperator,
+                        category: finalCat || item.category || '',
+                        text: item.text
+                    }));
+
+                    const { error } = await db.from('apts_text').insert(rows);
+                    if (error) throw error;
+                    status.textContent = `Added ${rows.length} detailed news items${finalCat ? ` (${finalCat})` : ''}!`;
+                } else {
+                    const apiUrl = `https://stream-ten-eosin.vercel.app/api/fetch-breaking?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=10`;
+                    const res = await fetch(apiUrl);
+                    const data = await res.json();
+                    if (!res.ok || !Array.isArray(data.headlines) || data.headlines.length === 0) {
+                        status.textContent = data.error || 'No breaking headlines found on that page.';
+                        return;
+                    }
+
+                    const rows = data.headlines.map(text => ({
+                        operator_code: activeOperator,
+                        text
+                    }));
+
+                    const { error } = await db.from('slider_text').insert(rows);
+                    if (error) throw error;
+                    status.textContent = `Added ${rows.length} breaking alerts!`;
                 }
 
-                const categoryVal = (document.getElementById('input-category')?.value || '').trim();
-                const rows = data.headlines.map(text => {
-                    const row = { operator_code: activeOperator, text };
-                    if (currentTable === 'apts_text' && categoryVal) {
-                        row.category = categoryVal;
-                    }
-                    return row;
-                });
-
-                const { error } = await db.from(currentTable).insert(rows);
-                if (error) throw error;
-
-                status.textContent = `Added ${rows.length} headlines to ${currentTable === 'apts_text' ? 'News' : 'Breaking Alert'}!`;
                 await loadData();
             } catch (err) {
                 console.error(err);
