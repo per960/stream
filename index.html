@@ -932,6 +932,15 @@ NEWS</textarea>
             if (!data) return;
             updateLiveStatusUI(Boolean(data.is_live));
 
+            // Sync activeInstantUrl from Supabase so NOW PLAYING always matches channel.html
+            if (data.instant_play_url !== undefined) {
+                const prevInstantUrl = activeInstantUrl;
+                activeInstantUrl = data.instant_play_url ? String(data.instant_play_url).trim() : null;
+                if (prevInstantUrl !== activeInstantUrl && currentTable === 'url_playlist') {
+                    highlightCurrentVideo();
+                }
+            }
+
             // Sync Style 2 host count & host boxes if user is not currently typing in them
             const activeEl = document.activeElement;
             const isEditingS2Hosts = activeEl && (activeEl.id === 'input-s2-host-count' || activeEl.classList.contains('s2-host-input'));
@@ -995,7 +1004,7 @@ NEWS</textarea>
         }
 
         setInterval(() => {
-            if (activeOperator && currentTable === 'live_preview') {
+            if (activeOperator && (currentTable === 'live_preview' || currentTable === 'url_playlist')) {
                 loadLiveStatus();
             }
         }, 4000);
@@ -1425,7 +1434,7 @@ NEWS</textarea>
 
         window.playInstantVideo = async function(safeUrl, safeName) {
             if (!activeOperator) return;
-            const url = decodeURIComponent(atob(safeUrl));
+            const url = decodeURIComponent(atob(safeUrl)).trim();
             const name = decodeURIComponent(atob(safeName)) || 'Video';
 
             const { error } = await db
@@ -2012,7 +2021,7 @@ NEWS</textarea>
             let matchedIndex = -1;
 
             if (activeInstantUrl) {
-                matchedIndex = rows.findIndex(r => r.getAttribute('data-url') === activeInstantUrl);
+                matchedIndex = rows.findIndex(r => (r.getAttribute('data-url') || '').trim() === activeInstantUrl);
             }
 
             if (matchedIndex === -1) {
@@ -2199,7 +2208,7 @@ NEWS</textarea>
                     const safeUrl = btoa(encodeURIComponent(item.url || ''));
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
-                    const attrUrl = (item.url || '').replace(/"/g, '&quot;');
+                    const attrUrl = (item.url || '').trim().replace(/"/g, '&quot;');
                     html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
                 });
                 dataList.innerHTML = html + '</tbody></table>';
