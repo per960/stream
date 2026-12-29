@@ -1794,7 +1794,8 @@ NEWS</textarea></div>
 
                     // If keyword (e.g. Amaravati) is typed, use it as Category automatically
                     const manualCat = (document.getElementById('input-category')?.value || '').trim();
-                    const finalCat = q || manualCat || '';
+                    const finalCat = (q.includes('+') ? q.split('+').pop().trim() : (q.includes(',') ? q.split(',').pop().trim() : q)) || manualCat || '';
+
                     if (finalCat && document.getElementById('input-category')) {
                         document.getElementById('input-category').value = finalCat;
                     }
