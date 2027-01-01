@@ -11,143 +11,169 @@
     <script src="https://player.twitch.tv/js/embed/v1.js"></script>
 
     <style>
-        :root { --bg-black: #121212; --bg-dark-gray: #1a1a1a; --bg-card: #222222; --accent-red: #ff0000; --text-main: #ffffff; --text-muted: #a1a1a6; --border-color: #333333; }
+        :root {
+            --bg-black: #0e0e10;
+            --bg-dark-gray: #161618;
+            --bg-card: #1e1e22;
+            --bg-panel: #141416;
+            --accent-red: #ff1e27;
+            --accent-green: #28a745;
+            --accent-blue: #0a84ff;
+            --text-main: #ffffff;
+            --text-muted: #a1a1a6;
+            --border-color: #2e2e32;
+        }
         
         body, html { margin: 0; padding: 0; background-color: var(--bg-black); color: var(--text-main); font-family: 'Inter', sans-serif; box-sizing: border-box; min-height: 100vh; }
-        .container { display: flex; flex-direction: column; width: 100%; max-width: 1000px; margin: 0 auto; background-color: var(--bg-dark-gray); padding: 12px; box-sizing: border-box; min-height: 100vh; }
+        .container { display: flex; flex-direction: column; width: 100%; max-width: 1000px; margin: 0 auto; background-color: var(--bg-dark-gray); padding: 14px; box-sizing: border-box; min-height: 100vh; }
         
-        .login-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #0f0f0f; display: flex; justify-content: center; align-items: center; z-index: 9999; }
-        .login-box { background-color: #1a1b1c; border-radius: 12px; padding: 40px; width: 90%; max-width: 320px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-        .login-title { color: #28a745; font-size: 22px; font-weight: 600; margin-bottom: 5px; }
-        .login-subtitle { color: #aaa; font-size: 14px; margin-bottom: 20px; }
-        .login-input { background: #111; border: 1px solid #333; border-radius: 6px; color: #fff; width: 100%; padding: 15px; margin-bottom: 20px; font-size: 16px; text-align: center; letter-spacing: 2px; box-sizing: border-box; outline: none; }
-        .login-btn { background: #28a745; color: #fff; border: none; border-radius: 6px; width: 100%; padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer; }
-        .loading-text { color: #aaa; font-size: 14px; margin-top: 15px; font-weight: bold; display: none; }
+        .login-wrapper { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: #0b0b0d; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .login-box { background-color: #1a1b1e; border-radius: 14px; padding: 40px 32px; width: 90%; max-width: 340px; text-align: center; box-shadow: 0 12px 36px rgba(0,0,0,0.6); border: 1px solid #2a2b30; }
+        .login-title { color: var(--accent-green); font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+        .login-subtitle { color: #aaa; font-size: 14px; margin-bottom: 22px; }
+        .login-input { background: #101012; border: 1px solid #333; border-radius: 8px; color: #fff; width: 100%; padding: 14px; margin-bottom: 18px; font-size: 16px; text-align: center; letter-spacing: 2px; box-sizing: border-box; outline: none; }
+        .login-btn { background: var(--accent-green); color: #fff; border: none; border-radius: 8px; width: 100%; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .login-btn:hover { filter: brightness(1.08); }
+        .loading-text { color: #aaa; font-size: 13px; margin-top: 14px; font-weight: 700; display: none; }
         
-        h1 { font-weight: 900; font-size: 20px; margin-top: 0; margin-bottom: 15px; flex-shrink: 0; display: flex; justify-content: center; align-items: center; letter-spacing: 1px; } 
+        h1 { font-weight: 900; font-size: 21px; margin: 2px 0 14px; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; letter-spacing: 0.8px; padding: 0 4px; }
         h1 span { color: var(--accent-red); }
-        .header-title-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+        .header-code-pill { font-size: 11px; color: #aaa; border: 1px solid #333; background: #111; padding: 5px 12px; border-radius: 20px; font-weight: 600; letter-spacing: 0.5px; }
+        .header-code-pill strong { color: #fff; font-family: monospace; font-size: 12px; }
         
-        .tabs-container { display: flex; overflow-x: auto; gap: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 15px; flex-shrink: 0; scrollbar-width: none; }
+        .tabs-container { display: flex; overflow-x: auto; gap: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; flex-shrink: 0; scrollbar-width: none; padding-bottom: 2px; }
         .tabs-container::-webkit-scrollbar { display: none; }
-        .tab-btn { padding: 12px 16px; background-color: transparent; border: none; color: var(--text-muted); cursor: pointer; font-weight: 800; font-size: 15px; border-radius: 8px 8px 0 0; white-space: nowrap; transition: 0.2s;}
+        .tab-btn { padding: 11px 16px; background-color: transparent; border: none; color: var(--text-muted); cursor: pointer; font-weight: 800; font-size: 14px; border-radius: 10px 10px 0 0; white-space: nowrap; transition: 0.2s; display: flex; align-items: center; gap: 7px; }
+        .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.04); }
         .tab-btn.active { background-color: var(--accent-red); color: #ffffff; }
 
-        .sub-tabs-container { display: flex; overflow-x: auto; gap: 6px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; padding-bottom: 10px; scrollbar-width: none; }
+        .sub-tabs-container { display: flex; overflow-x: auto; gap: 8px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; padding-bottom: 10px; scrollbar-width: none; }
         .sub-tabs-container::-webkit-scrollbar { display: none; }
-        .sub-tab-btn { padding: 8px 14px; background-color: #151517; border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; font-weight: 700; font-size: 13px; border-radius: 6px; white-space: nowrap; transition: 0.2s; }
+        .sub-tab-btn { padding: 8px 16px; background-color: var(--bg-panel); border: 1px solid var(--border-color); color: var(--text-muted); cursor: pointer; font-weight: 700; font-size: 13px; border-radius: 8px; white-space: nowrap; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
         .sub-tab-btn.active { background-color: var(--accent-red); border-color: var(--accent-red); color: #ffffff; }
         .live-sub-group { display: none; flex-direction: column; }
         .live-sub-group.active { display: flex; }
         
-        .admin-card { background-color: var(--bg-card); border-radius: 12px; padding: 12px; margin-bottom: 15px; border: 1px solid var(--border-color); display: flex; flex-direction: column; }
+        .admin-card { background-color: var(--bg-card); border-radius: 14px; padding: 16px; margin-bottom: 15px; border: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: 0 4px 18px rgba(0,0,0,0.22); }
         .full-height { max-height: none !important; overflow-y: visible !important; }
-        
         .form-group { display: none; flex-direction: column; }
         .form-group.active { display: flex; }
+
+        .section-box { background: var(--bg-panel); border: 1px solid #2b2b30; border-radius: 10px; padding: 13px; margin-bottom: 12px; }
+        .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.6px; display: flex; align-items: center; justify-content: space-between; }
+        .section-title i { margin-right: 5px; }
+        .dest-card { background: #19191d; border: 1px solid #303036; border-radius: 10px; padding: 12px; margin-bottom: 10px; transition: border-color 0.2s; }
+        .dest-card.enabled { border-color: #28a745; }
+        .dest-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+        .dest-header label { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 800; color: #fff; text-transform: none; cursor: pointer; }
+        .dest-header input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-green); cursor: pointer; margin: 0; }
+        .dest-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .dest-row .paste-btn { padding: 10px 14px; background: #2c2c32; color: #fff; border: 1px solid #444; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; margin-bottom: 10px; }
+        .dest-row .paste-btn:hover { background: #3a3a42; }
+
+        .host-input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+        .host-input-row select { width: 128px; flex-shrink: 0; margin-bottom: 0; }
+        .host-input-row input { flex: 1; margin-bottom: 0; }
         
         .preview-fixed-header { width: 100%; padding-bottom: 10px; margin-bottom: 15px; display: flex; flex-direction: column; }
-        .preview-wrapper { width: 100%; aspect-ratio: 16 / 9; background-color: #222; background-image: linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%, #333), linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%, #333); background-size: 20px 20px; background-position: 0 0, 10px 10px; position: relative; overflow: hidden; border-radius: 6px; border: 1px solid #555; margin-bottom: 15px; }
+        .preview-wrapper { width: 100%; aspect-ratio: 16 / 9; background-color: #222; background-image: linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%, #333), linear-gradient(45deg, #333 25%, transparent 25%, transparent 75%, #333 75%, #333); background-size: 20px 20px; background-position: 0 0, 10px 10px; position: relative; overflow: hidden; border-radius: 8px; border: 1px solid #444; margin-bottom: 14px; }
         #preview-canvas { width: 1920px; height: 1080px; position: absolute; top: 0; left: 0; transform-origin: top left; pointer-events: auto; }
         
         .prev-item { position: absolute; display: flex; flex-direction: row; gap: 15px; align-items: center; justify-content: center; font-weight: 900; border-radius: 0px; transition: transform 0.1s ease, width 0.1s ease, height 0.1s ease, color 0.1s ease; white-space: pre-wrap; line-height: 1.1; text-align: center; cursor: pointer; pointer-events: auto; }
         .edit-icon { position: absolute; top: 5px; right: 5px; background: #0a84ff; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; justify-content: center; align-items: center; z-index: 100; font-size: 14px; opacity: 1; pointer-events: none; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.6); }
         .prev-item.active-edit { outline: 6px solid var(--accent-red) !important; z-index: 99 !important; }
 
-        .editor-scrollable-controls { width: 100%; padding-bottom: 20px; margin-top: 15px; border-top: 1px dashed #444; padding-top: 15px; }
-        .element-edit-group { display: none; animation: fadeIn 0.3s; background: #151517; border: 1px solid #333; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+        .editor-scrollable-controls { width: 100%; padding-bottom: 20px; margin-top: 12px; border-top: 1px dashed #38383e; padding-top: 14px; }
+        .element-edit-group { display: none; animation: fadeIn 0.25s; background: var(--bg-panel); border: 1px solid #303036; padding: 14px; border-radius: 10px; margin-bottom: 14px; }
         .element-edit-group.active { display: block; }
-        .element-edit-group h3 { color: var(--accent-red); margin-top: 0; padding-bottom: 8px; border-bottom: 1px solid #333; margin-bottom: 12px; font-size: 15px; }
-        .element-edit-group h4 { color: #a1a1a6; margin-top: 15px; margin-bottom: 8px; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #282828; padding-bottom: 4px; }
+        .element-edit-group h3 { color: var(--accent-red); margin-top: 0; padding-bottom: 8px; border-bottom: 1px solid #2a2a2f; margin-bottom: 12px; font-size: 14px; }
+        .element-edit-group h4 { color: #a1a1a6; margin-top: 14px; margin-bottom: 8px; font-size: 11px; text-transform: uppercase; border-bottom: 1px solid #26262a; padding-bottom: 4px; }
 
-        #master-save-wrapper { width: 100%; margin-top: 5px; margin-bottom: 5px; }
-        label { display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; margin-left: 2px; }
-        
-        input[type="text"], input[type="number"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 12px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; box-sizing: border-box; font-family: inherit;}
-        textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 44px; }
+        label { display: block; font-size: 10px; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; margin-left: 2px; letter-spacing: 0.4px; }
+        input[type="text"], input[type="number"], input[type="password"], textarea, select { width: 100%; padding: 10px 12px; margin-bottom: 10px; background-color: var(--bg-black); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 13px; outline: none; box-sizing: border-box; font-family: inherit; transition: border-color 0.2s; }
+        input:focus, textarea:focus, select:focus { border-color: var(--accent-blue); }
+        textarea { resize: none; overflow-y: hidden; word-break: break-all; min-height: 42px; }
 
-        .action-btn { width: 100%; padding: 14px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size:15px; cursor: pointer; transition: background-color 0.3s ease; }
-        .slim-btn { width: 100%; padding: 9px 8px; background-color: var(--accent-red); color: white; border: none; border-radius: 7px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: background-color 0.3s ease; }
-        .live-btn-row { display: flex; gap: 8px; }
-        .test-btn { background-color: #2c2c2e; margin-bottom: 10px; } .test-btn:hover { background-color: #3a3a3c; }
-        
-        .mode-box { background: #151517; border: 1px solid #333; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
-        .mode-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+        .action-btn { width: 100%; padding: 13px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 7px; }
+        .action-btn:hover { filter: brightness(1.08); }
+        .slim-btn { width: 100%; padding: 10px 10px; background-color: var(--accent-red); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; line-height: 1.2; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: 0.2s; }
+        .slim-btn:hover { filter: brightness(1.08); }
+        .live-btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .test-btn { background-color: #2a2a30; margin-bottom: 12px; }
+        .test-btn:hover { background-color: #383840; }
+
+        .mode-box { background: var(--bg-panel); border: 1px solid #2e2e32; border-radius: 10px; padding: 11px 13px; margin-bottom: 12px; }
+        .mode-row { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
         .mode-check { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; margin: 0; text-transform: none; }
         .mode-check input { width: 17px; height: 17px; accent-color: var(--accent-red); cursor: pointer; margin: 0; }
 
-        .table-wrapper { width: 100%; } 
-        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; table-layout: fixed; }
-        th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; white-space: nowrap; }
-        th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
-        .table-wrapper table th:nth-child(1), .table-wrapper table td:nth-child(1) { width: 64px; font-size: 11px; }
-        .table-wrapper table th:nth-child(2), .table-wrapper table td:nth-child(2) { width: 64px; font-size: 11px; }
-        .table-wrapper table th:nth-child(4), .table-wrapper table td:nth-child(4) { width: 96px; text-align: right; }
+        .table-wrapper { width: 100%; background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-color); padding: 12px; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; table-layout: fixed; }
+        th, td { padding: 9px 6px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; white-space: nowrap; }
+        th { color: var(--text-muted); font-weight: 700; font-size: 11px; text-transform: uppercase; }
+        .table-wrapper table th:nth-child(1), .table-wrapper table td:nth-child(1) { width: 68px; font-size: 11px; font-family: monospace; }
+        .table-wrapper table th:nth-child(2), .table-wrapper table td:nth-child(2) { width: 68px; font-size: 11px; font-family: monospace; }
+        .table-wrapper table th:nth-child(4), .table-wrapper table td:nth-child(4) { width: 98px; text-align: right; }
         .table-wrapper table td:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .name-text { color: var(--accent-red); font-weight: 700; font-size: 12px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
-        .now-playing-tag { display: inline-block; background: #28a745; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; letter-spacing: 0.3px; vertical-align: middle; }
-        .sched-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; vertical-align: middle; }
-        .shuffle-tag { display: inline-block; background: #444; color: #fff; font-size: 8px; font-weight: 800; padding: 2px 4px; border-radius: 3px; margin-left: 4px; vertical-align: middle; }
-        .promo-tag { display: inline-block; background: #0a84ff; color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
-        .img-tag { display: inline-block; background: #ff9500; color: #000; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; letter-spacing: 0.5px; }
-        .btn-sm { padding: 5px 8px; border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 10px; }
-        .play-btn { background-color: #28a745; color: white; margin-right: 3px; }
-        .edit-btn { background-color: #0a84ff; color: white; margin-right: 3px; } .delete-btn { background-color: #ff453a; color: white; }
+        .name-text { color: #fff; font-weight: 700; font-size: 12px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+        .now-playing-tag { display: inline-block; background: var(--accent-green); color: #fff; font-size: 8px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-left: 5px; letter-spacing: 0.4px; vertical-align: middle; }
+        .promo-tag { display: inline-block; background: var(--accent-blue); color: #fff; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; }
+        .img-tag { display: inline-block; background: #ff9500; color: #000; font-size: 9px; font-weight: 800; padding: 2px 5px; border-radius: 4px; margin-top: 3px; margin-right: 4px; }
+        .btn-sm { padding: 6px 8px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 10px; }
+        .play-btn { background-color: var(--accent-green); color: white; margin-right: 3px; }
+        .edit-btn { background-color: var(--accent-blue); color: white; margin-right: 3px; }
+        .delete-btn { background-color: #ff453a; color: white; }
         
-        .status-badge { text-align: center; font-weight: 600; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 10px; display: none; }
-        .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; }
+        .status-badge { text-align: center; font-weight: 700; font-size: 13px; padding: 10px; border-radius: 8px; margin-bottom: 12px; display: none; }
+        .checkbox-group { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 600; }
         .checkbox-group input { width: 16px; height: 16px; accent-color: var(--accent-red); cursor: pointer; }
-        .toggle-badge { background: #1a1a1c; border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+        .toggle-badge { background: #19191d; border: 1px solid #303036; border-radius: 8px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
         .toggle-badge span { font-size: 13px; font-weight: 700; color: #fff; }
         .toggle-badge input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-red); cursor: pointer; }
 
-        .border-color-box { background: #1a1a1c; border: 1px solid #3a3a3c; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+        .border-color-box { background: #19191d; border: 1px solid #303036; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
         .border-color-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
         .border-color-header > span:first-child { font-size: 13px; font-weight: 700; color: #fff; }
-        .border-saved-msg { font-size: 11px; font-weight: 700; color: #28a745; display: none; }
+        .border-saved-msg { font-size: 11px; font-weight: 700; color: var(--accent-green); display: none; }
         .color-palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-        .color-swatch { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #555; cursor: pointer; padding: 0; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
-        .color-swatch:hover { transform: scale(1.08); }
+        .color-swatch { width: 28px; height: 28px; border-radius: 6px; border: 2px solid #555; cursor: pointer; padding: 0; transition: 0.15s; }
         .color-swatch.active { border-color: #ffffff; box-shadow: 0 0 0 2px var(--accent-red); transform: scale(1.08); }
         .border-color-picker-row { display: flex; align-items: center; gap: 10px; }
         .border-color-picker { width: 48px !important; height: 34px !important; margin-bottom: 0 !important; flex-shrink: 0; }
-        .border-hex-badge { font-family: monospace; font-size: 13px; font-weight: 700; color: #fff; background: #111; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; letter-spacing: 0.5px; }
+        .border-hex-badge { font-family: monospace; font-size: 13px; font-weight: 700; color: #fff; background: #111; border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; }
         .border-picker-hint { font-size: 11px; color: var(--text-muted); }
 
-        .focus-switch-box { background: #151517; border: 1px solid #3a3a3c; border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .focus-switch-box { background: var(--bg-panel); border: 1px solid #303036; border-radius: 10px; padding: 12px 14px; margin: 12px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .focus-label { font-size: 12px; font-weight: 800; color: #888; transition: 0.2s; flex: 1; }
         .focus-label.right { text-align: right; }
-        .focus-label.active { color: #28a745; }
+        .focus-label.active { color: var(--accent-green); }
         .switch-pill { position: relative; display: inline-block; width: 54px; height: 28px; flex-shrink: 0; }
         .switch-pill input { opacity: 0; width: 0; height: 0; }
-        .switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #0a84ff; transition: .3s; border-radius: 28px; }
+        .switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--accent-blue); transition: .3s; border-radius: 28px; }
         .switch-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
-        .switch-pill input:checked + .switch-slider { background-color: #28a745; }
+        .switch-pill input:checked + .switch-slider { background-color: var(--accent-green); }
         .switch-pill input:checked + .switch-slider:before { transform: translateX(26px); }
 
-        .s2-section-box { background: #151517; border: 1px solid #333; border-radius: 10px; padding: 12px; margin-top: 12px; }
-        .s2-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.5px; }
+        .s2-section-box { background: var(--bg-panel); border: 1px solid #2b2b30; border-radius: 10px; padding: 13px; margin-top: 12px; }
+        .s2-section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.6px; }
         .clip-url-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ddd; font-size: 12px; }
         
-        #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 15px; border: 2px solid var(--border-color); background: #000; }
-        .live-preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 2px solid var(--border-color); background: #000; }
+        #test-player-container { border-radius: 12px; overflow: hidden; margin-bottom: 12px; border: 1px solid var(--border-color); background: #000; }
+        .live-preview-box { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 75vh; margin: 0 auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); background: #000; }
         .live-preview-box iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; display: block; }
-        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 7px; border-radius: 7px; margin-top: 8px; background: #1a1a1c; border: 1px solid #333; color: #aaa; }
-        .live-status-pill.on { background: rgba(40, 167, 69, 0.2); border-color: #28a745; color: #28a745; }
-        h3 { font-size: 15px; margin-top: 0px; border-bottom: 1px solid #333; padding-bottom: 5px; margin-bottom: 12px; color: #fff;}
-        .input-row { display: flex; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; } 
-        .input-row > div { flex: 1; min-width: 110px; }
-        .stepper-control { display: flex; align-items: center; background: #111; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
-        .stepper-btn { flex: 1; background: #2c2c2e; color: #fff; border: none; padding: 8px 0; cursor: pointer; font-size: 13px; transition: 0.2s;}
-        .stepper-btn:hover { background: var(--accent-red); }
-        .stepper-btn:active { background: #aa0000; }
-        .stepper-input { flex: 1; background: #000; border: none; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); color: #fff; text-align: center; font-size: 14px; font-weight: bold; outline: none; margin: 0 !important; padding: 8px 0 !important; width: 40px; }
-        .stepper-input:focus { background: #222; }
-        .stepper-input::-webkit-outer-spin-button, .stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .stepper-input[type=number] { -moz-appearance: textfield; }
+        .live-status-pill { text-align: center; font-size: 12px; font-weight: 700; padding: 8px; border-radius: 8px; margin-top: 10px; background: var(--bg-panel); border: 1px solid #333; color: #aaa; }
+        .live-status-pill.on { background: rgba(40, 167, 69, 0.18); border-color: var(--accent-green); color: var(--accent-green); }
 
+        .input-row { display: flex; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+        .input-row > div { flex: 1; min-width: 115px; }
+        .stepper-control { display: flex; align-items: center; background: #111; border: 1px solid var(--border-color); border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+        .stepper-btn { flex: 1; background: #2c2c2e; color: #fff; border: none; padding: 8px 0; cursor: pointer; font-size: 13px; }
+        .stepper-btn:hover { background: var(--accent-red); }
+        .stepper-input { flex: 1; background: #000; border: none; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); color: #fff; text-align: center; font-size: 14px; font-weight: bold; outline: none; margin: 0 !important; padding: 8px 0 !important; width: 40px; }
         input[type="color"] { width: 100%; height: 36px; border: 1px solid var(--border-color); border-radius: 6px; cursor: pointer; background: #111; padding: 2px; margin-bottom: 8px; }
-        .dual-color { display: flex; gap: 5px; }
+        .dual-color { display: flex; gap: 6px; }
+        .hint-text { font-size: 11px; color: #8e8e93; margin: -4px 0 8px 2px; line-height: 1.4; }
+        .toolbar-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     </style>
@@ -157,18 +183,18 @@
     <div id="login-screen" class="login-wrapper">
         <div class="login-box">
             <div class="login-title">Operator Login</div>
-            <div class="login-subtitle">Enter Code.</div>
+            <div class="login-subtitle">Enter your activation code</div>
             <input type="password" id="op-code-input" class="login-input" placeholder="XXXXXXXX">
             <button type="button" onclick="loginOperator()" class="login-btn">Login</button>
             <div id="login-loading" class="loading-text">Verifying Device...</div>
-            <div id="login-error" style="color:#ff4444; margin-top:15px; font-size:14px; display:none;"></div>
+            <div id="login-error" style="color:#ff4444; margin-top:15px; font-size:13px; display:none;"></div>
         </div>
     </div>
 
     <div id="dashboard" class="container" style="display:none;">
         <h1>
-            <div class="header-title-text">MY TV <span>PLAYOUT</span></div>
-            <div style="display:none; font-size:11px; color:#aaa; border:1px solid #333; padding:4px 10px; border-radius:20px; font-weight:normal;">Code: <span id="display-code" style="color:#fff; font-weight:bold;"></span></div>
+            <div>MY TV <span>PLAYOUT</span></div>
+            <div class="header-code-pill">CODE: <strong id="display-code"></strong></div>
         </h1>
 
         <div id="status-badge" class="status-badge"></div>
@@ -184,6 +210,7 @@
 
         <div class="admin-card">
             
+            <!-- TAB 1: VIDEO SCHEDULE -->
             <div id="form-video" class="form-group active">
                 <div id="test-player-container" style="display:none;">
                     <iframe id="test-player" width="100%" height="250" src="" frameborder="0" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
@@ -192,25 +219,17 @@
                 </div>
                 <button type="button" class="action-btn test-btn" onclick="testCurrentURL()"><i class="fa-solid fa-magnifying-glass"></i> Test Player</button>
 
-                <!-- AI Voice 24-Hour Scheduler -->
-                <div style="background:#151517; border:1px dashed #444; border-radius:8px; padding:10px; margin-bottom:12px;">
-                    <label><i class="fa-solid fa-wand-magic-sparkles"></i> AI Voice 24-Hour Scheduler</label>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <div class="section-box" style="border-style:dashed;">
+                    <div class="section-title"><span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Voice 24-Hour Scheduler</span></div>
+                    <div class="toolbar-inline">
                         <input type="text" id="voice-prompt-input" placeholder="e.g. telugu songs, comedy scenes, old movies" style="margin-bottom:0; flex:1; min-width:160px;">
-                        <button type="button" id="mic-btn" class="action-btn" style="width:auto; padding:0 16px; background:#0a84ff;" onclick="startVoiceSchedule()" title="Speak command">
-                            <i class="fa-solid fa-microphone"></i>
-                        </button>
-                        <button type="button" id="gen-24h-btn" class="action-btn" style="width:auto; padding:0 14px; background:#28a745; white-space:nowrap;" onclick="generate24HourSchedule()">
-                            Build 24h
-                        </button>
-                        <button type="button" id="clear-all-btn" class="action-btn" style="width:auto; padding:0 14px; background:#ff453a; white-space:nowrap;" onclick="clearAllPlaylist()" title="Clear all playlist entries">
-                            <i class="fa-solid fa-trash"></i> Clear All
-                        </button>
+                        <button type="button" id="mic-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#0a84ff;" onclick="startVoiceSchedule()" title="Speak command"><i class="fa-solid fa-microphone"></i></button>
+                        <button type="button" id="gen-24h-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#28a745; white-space:nowrap;" onclick="generate24HourSchedule()">Build 24h</button>
+                        <button type="button" id="clear-all-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#ff453a; white-space:nowrap;" onclick="clearAllPlaylist()" title="Clear all"><i class="fa-solid fa-trash"></i> Clear All</button>
                     </div>
-                    <div id="ai-schedule-status" style="font-size:11px; color:#aaa; margin-top:6px; display:none;"></div>
+                    <div id="ai-schedule-status" style="font-size:11px; color:#aaa; margin-top:8px; display:none;"></div>
                 </div>
 
-                <!-- Playlist Entry Mode: Time Schedule vs Without Time Schedule -->
                 <div class="mode-box">
                     <label><i class="fa-solid fa-clock"></i> Schedule Type</label>
                     <div class="mode-row">
@@ -224,45 +243,49 @@
                         </label>
                     </div>
                 </div>
-                
-                <label>Source URL (YouTube, Kick, Twitch, MP4, or Image)</label>
-                <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
-                
-                <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
-                
-                <div class="input-row">
-                    <div><label>Start Time (HH:MM:SS)</label><input type="text" id="input-start" value="00:00:00" readonly style="opacity:0.6; background-color:#1a1a1a;"></div>
-                    <div><label>Duration (HH:MM:SS)</label><input type="text" id="input-duration" value="00:00:00"></div>
-                    <div id="end-time-col" style="display:none;"><label>End Time (Auto)</label><input type="text" id="input-end" value="00:00:00" readonly style="opacity:0.6; background-color:#1a1a1a;"></div>
-                </div>
-                
-                <div style="margin-bottom: 8px;">
+
+                <div class="section-box">
+                    <div class="section-title"><span><i class="fa-solid fa-film"></i> Add / Edit Video Entry</span></div>
+                    <label>Source URL (YouTube, Kick, Twitch, MP4, or Image)</label>
+                    <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
+                    
+                    <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
+                    
+                    <div class="input-row">
+                        <div><label>Start Time (HH:MM:SS)</label><input type="text" id="input-start" value="00:00:00" readonly style="opacity:0.6; background-color:#1a1a1a;"></div>
+                        <div><label>Duration (HH:MM:SS)</label><input type="text" id="input-duration" value="00:00:00"></div>
+                        <div id="end-time-col" style="display:none;"><label>End Time (Auto)</label><input type="text" id="input-end" value="00:00:00" readonly style="opacity:0.6; background-color:#1a1a1a;"></div>
+                    </div>
+                    
                     <label>Name (Movie / Song / Event)</label>
-                    <textarea id="input-name" placeholder="Enter title..." rows="1"></textarea>
+                    <textarea id="input-name" placeholder="Enter title..." rows="1" style="margin-bottom:0;"></textarea>
                 </div>
 
                 <div id="master-save-wrapper-video">
-                    <button type="button" id="add-btn" class="action-btn" style="margin-bottom:0;"><i class="fa-solid fa-save"></i> Save Changes</button>
-                    <button type="button" id="cancel-edit-btn" class="action-btn" style="background:#2c2c2e; display:none; margin-top:10px;">Cancel Edit</button>
+                    <button type="button" id="add-btn" class="action-btn"><i class="fa-solid fa-save"></i> Save Changes</button>
+                    <button type="button" id="cancel-edit-btn" class="action-btn" style="background:#2c2c2e; display:none; margin-top:8px;">Cancel Edit</button>
                 </div>
             </div>
 
+            <!-- TAB 2: LIVE -->
             <div id="form-live" class="form-group">
                 <div class="sub-tabs-container">
-                    <button type="button" class="sub-tab-btn active" onclick="switchLiveSubTab('style2', this)">Style 2</button>
+                    <button type="button" class="sub-tab-btn active" onclick="switchLiveSubTab('style2', this)"><i class="fa-solid fa-table-cells"></i> Style 2 (Multi-Box)</button>
+                    <button type="button" class="sub-tab-btn" onclick="switchLiveSubTab('output', this)"><i class="fa-solid fa-satellite-dish"></i> Output (RTMP / UDP)</button>
                 </div>
 
+                <!-- SUB-TAB: STYLE 2 -->
                 <div id="live-sub-style2" class="live-sub-group active">
-                    <label>Number of Live Username Inputs (1 - 8 Max)</label>
-                    <input type="number" id="input-s2-host-count" min="1" max="8" value="1" oninput="handleStyle2CountChange(this.value, false)" onchange="handleStyle2CountChange(this.value, true)" onblur="handleStyle2CountChange(this.value, true)">
-
-                    <div id="s2-hosts-inputs-container">
-                        <label>Kick Username 1 (Host)</label>
-                        <input type="text" id="input-live-kick-s2-0" class="s2-host-input" data-index="0" placeholder="Enter Kick username 1...">
+                    <div class="section-box">
+                        <div class="section-title"><span><i class="fa-solid fa-users"></i> Live Hosts (1 – 8 Max)</span></div>
+                        <label>Number of Live Inputs</label>
+                        <input type="number" id="input-s2-host-count" min="1" max="8" value="1" oninput="handleStyle2CountChange(this.value, false)" onchange="handleStyle2CountChange(this.value, true)" onblur="handleStyle2CountChange(this.value, true)">
+                        <div id="s2-hosts-inputs-container"></div>
+                        <div class="hint-text">YouTube: use Channel ID (<code>UC...</code>) or live video URL. Facebook: use public live video URL (or Page username).</div>
                     </div>
 
                     <div class="live-btn-row" style="margin-bottom: 10px;">
-                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-video"></i> Camera Preview</button>
+                        <button type="button" class="slim-btn" style="flex: 1;" onclick="loadLivePreview()"><i class="fa-solid fa-video"></i> Host 1 Preview</button>
                         <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="loadChannelPreview()"><i class="fa-solid fa-tv"></i> Channel Preview</button>
                     </div>
                     <div id="live-preview-container-s2" class="live-preview-box">
@@ -286,34 +309,25 @@
 
                     <div class="s2-section-box">
                         <div class="s2-section-title"><i class="fa-solid fa-layer-group"></i> Channel Display Controls</div>
-                        <div class="toggle-badge">
-                            <span>Show Video Player (iframe)</span>
-                            <input type="checkbox" id="chk-s2-show-video" checked onchange="toggleStyle2ShowVideo(this.checked)">
-                        </div>
-                        <div class="toggle-badge">
-                            <span>Show Frame Overlay (Background)</span>
-                            <input type="checkbox" id="chk-s2-show-frame" checked onchange="updateStyle2Setting('style2_show_frame', this.checked)">
-                        </div>
-                        <div class="toggle-badge">
-                            <span>Show Box Borders</span>
-                            <input type="checkbox" id="chk-s2-show-border" checked onchange="updateStyle2Setting('style2_show_border', this.checked)">
-                        </div>
+                        <div class="toggle-badge"><span>Show Video Player (iframe)</span><input type="checkbox" id="chk-s2-show-video" checked onchange="toggleStyle2ShowVideo(this.checked)"></div>
+                        <div class="toggle-badge"><span>Show Frame Overlay (Background)</span><input type="checkbox" id="chk-s2-show-frame" checked onchange="updateStyle2Setting('style2_show_frame', this.checked)"></div>
+                        <div class="toggle-badge"><span>Show Box Borders</span><input type="checkbox" id="chk-s2-show-border" checked onchange="updateStyle2Setting('style2_show_border', this.checked)"></div>
                         <div class="border-color-box">
                             <div class="border-color-header">
                                 <span>Border Color</span>
                                 <span id="s2-border-saved-msg" class="border-saved-msg"><i class="fa-solid fa-check"></i> Saved!</span>
                             </div>
                             <div class="color-palette" id="s2-border-palette">
-                                <button type="button" class="color-swatch active" data-color="#ffd700" style="background:#ffd700;" title="Gold / Yellow" onclick="saveStyle2BorderColor('#ffd700')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff0000" style="background:#ff0000;" title="Red" onclick="saveStyle2BorderColor('#ff0000')"></button>
-                                <button type="button" class="color-swatch" data-color="#0a84ff" style="background:#0a84ff;" title="Blue" onclick="saveStyle2BorderColor('#0a84ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan" onclick="saveStyle2BorderColor('#00e5ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#28a745" style="background:#28a745;" title="Green" onclick="saveStyle2BorderColor('#28a745')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff9500" style="background:#ff9500;" title="Orange" onclick="saveStyle2BorderColor('#ff9500')"></button>
-                                <button type="button" class="color-swatch" data-color="#9146ff" style="background:#9146ff;" title="Purple" onclick="saveStyle2BorderColor('#9146ff')"></button>
-                                <button type="button" class="color-swatch" data-color="#ff2e93" style="background:#ff2e93;" title="Pink" onclick="saveStyle2BorderColor('#ff2e93')"></button>
-                                <button type="button" class="color-swatch" data-color="#ffffff" style="background:#ffffff;" title="White" onclick="saveStyle2BorderColor('#ffffff')"></button>
-                                <button type="button" class="color-swatch" data-color="#000000" style="background:#000000;" title="Black" onclick="saveStyle2BorderColor('#000000')"></button>
+                                <button type="button" class="color-swatch active" data-color="#ffd700" style="background:#ffd700;" onclick="saveStyle2BorderColor('#ffd700')"></button>
+                                <button type="button" class="color-swatch" data-color="#ff0000" style="background:#ff0000;" onclick="saveStyle2BorderColor('#ff0000')"></button>
+                                <button type="button" class="color-swatch" data-color="#0a84ff" style="background:#0a84ff;" onclick="saveStyle2BorderColor('#0a84ff')"></button>
+                                <button type="button" class="color-swatch" data-color="#00e5ff" style="background:#00e5ff;" onclick="saveStyle2BorderColor('#00e5ff')"></button>
+                                <button type="button" class="color-swatch" data-color="#28a745" style="background:#28a745;" onclick="saveStyle2BorderColor('#28a745')"></button>
+                                <button type="button" class="color-swatch" data-color="#ff9500" style="background:#ff9500;" onclick="saveStyle2BorderColor('#ff9500')"></button>
+                                <button type="button" class="color-swatch" data-color="#9146ff" style="background:#9146ff;" onclick="saveStyle2BorderColor('#9146ff')"></button>
+                                <button type="button" class="color-swatch" data-color="#ff2e93" style="background:#ff2e93;" onclick="saveStyle2BorderColor('#ff2e93')"></button>
+                                <button type="button" class="color-swatch" data-color="#ffffff" style="background:#ffffff;" onclick="saveStyle2BorderColor('#ffffff')"></button>
+                                <button type="button" class="color-swatch" data-color="#000000" style="background:#000000;" onclick="saveStyle2BorderColor('#000000')"></button>
                             </div>
                             <div class="border-color-picker-row">
                                 <input type="color" id="input-s2-border-color" class="border-color-picker" value="#ffd700" oninput="onStyle2BorderColorInput(this.value)" onchange="saveStyle2BorderColor(this.value)">
@@ -336,41 +350,157 @@
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <div id="form-text" class="form-group">
-                <!-- Keyless Auto-Fetch News / Breaking Alert -->
-                <div style="background:#151517; border:1px dashed #444; border-radius:8px; padding:10px; margin-bottom:12px;">
-                    <label><i class="fa-solid fa-newspaper"></i> Auto-Fetch News (No AI API Key)</label>
-                    <input type="text" id="news-source-url" placeholder="News Website or RSS URL (e.g. tv9telugu.com)" style="margin-bottom:8px;">
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <input type="text" id="news-keyword-input" placeholder="Optional keyword / topic (e.g. Amaravati)..." style="margin-bottom:0; flex:1; min-width:140px;">
-                        <button type="button" id="news-mic-btn" class="action-btn" style="width:auto; padding:0 16px; background:#0a84ff;" onclick="startVoiceNews()" title="Speak keyword">
-                            <i class="fa-solid fa-microphone"></i>
-                        </button>
-                        <button type="button" id="fetch-news-btn" class="action-btn" style="width:auto; padding:0 14px; background:#28a745; white-space:nowrap;" onclick="fetchAndSaveNews()">
-                            Fetch & Add
-                        </button>
-                        <button type="button" class="action-btn" style="width:auto; padding:0 14px; background:#ff453a; white-space:nowrap;" onclick="clearAllNews()" title="Clear all entries in this tab">
-                            <i class="fa-solid fa-trash"></i> Clear All
-                        </button>
+                <!-- SUB-TAB: OUTPUT (RTMP / RTMPS / MULTICAST UDP) -->
+                <div id="live-sub-output" class="live-sub-group">
+                    <div class="section-box">
+                        <div class="section-title"><span><i class="fa-solid fa-sliders"></i> Encoder Settings (RootEncoder)</span></div>
+                        <div class="input-row">
+                            <div>
+                                <label>Resolution</label>
+                                <select id="out-resolution">
+                                    <option value="720p" selected>720p (1280×720)</option>
+                                    <option value="1080p">1080p (1920×1080)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Frame Rate</label>
+                                <select id="out-fps">
+                                    <option value="30" selected>30 fps</option>
+                                    <option value="60">60 fps</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>Bitrate (kbps)</label>
+                                <input type="number" id="out-bitrate" placeholder="Default (e.g. 3000)" min="500" max="12000">
+                            </div>
+                        </div>
+                        <div class="hint-text">Recommended for 2GB RAM Android TV boxes: 720p, 30 fps, 2500–3500 kbps (Landscape).</div>
                     </div>
-                    <div id="news-fetch-status" style="font-size:11px; color:#aaa; margin-top:6px; display:none;"></div>
-                </div>
 
-                <div id="cat-input-container" style="display:none; margin-bottom:10px;">
-                    <label>Category (e.g. Local News, State News, Amaravati)</label>
-                    <textarea id="input-category" placeholder="Leave empty to use default box label..." rows="1"></textarea>
+                    <div id="out-dest-1" class="dest-card enabled">
+                        <div class="dest-header">
+                            <label><input type="checkbox" id="out-d1-enabled" checked onchange="toggleDestCard(1)"> Destination 1 (Primary)</label>
+                        </div>
+                        <label>Platform</label>
+                        <select id="out-d1-platform" onchange="onDestPlatformChange(1)">
+                            <option value="youtube">YouTube</option>
+                            <option value="kick">Kick</option>
+                            <option value="twitch">Twitch</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="custom">Custom URL</option>
+                        </select>
+                        <div id="out-d1-url-wrap" style="display:none;">
+                            <label>Custom RTMP / RTMPS Server URL</label>
+                            <input type="text" id="out-d1-url" placeholder="rtmp://your-server/live">
+                        </div>
+                        <label>Stream Key</label>
+                        <div class="dest-row">
+                            <input type="password" id="out-d1-key" placeholder="Paste stream key...">
+                            <button type="button" class="paste-btn" onclick="pasteToInput('out-d1-key')">Paste</button>
+                        </div>
+                    </div>
+
+                    <div id="out-dest-2" class="dest-card">
+                        <div class="dest-header">
+                            <label><input type="checkbox" id="out-d2-enabled" onchange="toggleDestCard(2)"> Destination 2 (Simulcast)</label>
+                        </div>
+                        <label>Platform</label>
+                        <select id="out-d2-platform" onchange="onDestPlatformChange(2)">
+                            <option value="kick">Kick</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="twitch">Twitch</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="custom">Custom URL</option>
+                        </select>
+                        <div id="out-d2-url-wrap" style="display:none;">
+                            <label>Custom RTMP / RTMPS Server URL</label>
+                            <input type="text" id="out-d2-url" placeholder="rtmp://your-server/live">
+                        </div>
+                        <label>Stream Key</label>
+                        <div class="dest-row">
+                            <input type="password" id="out-d2-key" placeholder="Paste stream key...">
+                            <button type="button" class="paste-btn" onclick="pasteToInput('out-d2-key')">Paste</button>
+                        </div>
+                    </div>
+
+                    <div id="out-dest-3" class="dest-card">
+                        <div class="dest-header">
+                            <label><input type="checkbox" id="out-d3-enabled" onchange="toggleDestCard(3)"> Destination 3 (Simulcast)</label>
+                        </div>
+                        <label>Platform</label>
+                        <select id="out-d3-platform" onchange="onDestPlatformChange(3)">
+                            <option value="twitch">Twitch</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="kick">Kick</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="custom">Custom URL</option>
+                        </select>
+                        <div id="out-d3-url-wrap" style="display:none;">
+                            <label>Custom RTMP / RTMPS Server URL</label>
+                            <input type="text" id="out-d3-url" placeholder="rtmp://your-server/live">
+                        </div>
+                        <label>Stream Key</label>
+                        <div class="dest-row">
+                            <input type="password" id="out-d3-key" placeholder="Paste stream key...">
+                            <button type="button" class="paste-btn" onclick="pasteToInput('out-d3-key')">Paste</button>
+                        </div>
+                    </div>
+
+                    <div id="out-udp-card" class="dest-card">
+                        <div class="dest-header">
+                            <label><input type="checkbox" id="out-udp-enabled" onchange="toggleUdpCard()"> Multicast UDP Output (LAN / Headend)</label>
+                        </div>
+                        <div class="input-row">
+                            <div><label>Multicast IP</label><input type="text" id="out-udp-ip" value="239.0.0.1" placeholder="239.0.0.1"></div>
+                            <div><label>Port</label><input type="number" id="out-udp-port" value="1234" placeholder="1234"></div>
+                        </div>
+                        <div class="hint-text">Use wired Ethernet on your Android box for stable multicast UDP traffic.</div>
+                    </div>
+
+                    <div class="live-btn-row" style="margin-top: 6px;">
+                        <button type="button" class="slim-btn" style="flex: 1; background: #0a84ff;" onclick="saveOutputSettings(this)"><i class="fa-solid fa-save"></i> Save Settings</button>
+                        <button type="button" class="slim-btn" style="flex: 1; background: #28a745;" onclick="setOutputActive(true)"><i class="fa-solid fa-satellite-dish"></i> Start Output</button>
+                        <button type="button" class="slim-btn" style="flex: 1; background: #ff453a;" onclick="setOutputActive(false)"><i class="fa-solid fa-stop"></i> Stop Output</button>
+                    </div>
+                    <div id="output-status-pill" class="live-status-pill">Output Status: OFF</div>
                 </div>
-                <label id="lbl-text-input">Headline Text</label>
-                <textarea id="input-text" placeholder="Type news update here..." rows="3"></textarea>
             </div>
 
+            <!-- TAB 3 & 4: NEWS / BREAKING ALERT -->
+            <div id="form-text" class="form-group">
+                <div class="section-box" style="border-style:dashed;">
+                    <div class="section-title"><span><i class="fa-solid fa-newspaper"></i> Auto-Fetch News (No AI API Key)</span></div>
+                    <input type="text" id="news-source-url" placeholder="News Website or RSS URL (e.g. tv9telugu.com)">
+                    <div class="toolbar-inline">
+                        <input type="text" id="news-keyword-input" placeholder="Optional keyword / topic (e.g. Amaravati)..." style="margin-bottom:0; flex:1; min-width:140px;">
+                        <button type="button" id="news-mic-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#0a84ff;" onclick="startVoiceNews()" title="Speak keyword"><i class="fa-solid fa-microphone"></i></button>
+                        <button type="button" id="fetch-news-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#28a745; white-space:nowrap;" onclick="fetchAndSaveNews()">Fetch & Add</button>
+                        <button type="button" class="action-btn" style="width:auto; padding:10px 14px; background:#ff453a; white-space:nowrap;" onclick="clearAllNews()"><i class="fa-solid fa-trash"></i> Clear All</button>
+                    </div>
+                    <div id="news-fetch-status" style="font-size:11px; color:#aaa; margin-top:8px; display:none;"></div>
+                </div>
+
+                <div class="section-box">
+                    <div id="cat-input-container" style="display:none; margin-bottom:10px;">
+                        <label>Category (e.g. Local News, State News, Amaravati)</label>
+                        <textarea id="input-category" placeholder="Leave empty to use default box label..." rows="1"></textarea>
+                    </div>
+                    <label id="lbl-text-input">Headline Text</label>
+                    <textarea id="input-text" placeholder="Type news update here..." rows="3" style="margin-bottom:0;"></textarea>
+                </div>
+            </div>
+
+            <!-- TAB 5: TOP PROMO -->
             <div id="form-promo" class="form-group">
-                <label>Promo Image / Video URL</label>
-                <textarea id="new-promo-url" placeholder="Paste Image or Video link here..." rows="2"></textarea>
+                <div class="section-box">
+                    <div class="section-title"><span><i class="fa-solid fa-images"></i> Top Promo Banner Media</span></div>
+                    <label>Promo Image / Video URL</label>
+                    <textarea id="new-promo-url" placeholder="Paste Image or Video link here..." rows="2" style="margin-bottom:0;"></textarea>
+                </div>
             </div>
 
+            <!-- TAB 6: LAYOUT EDITOR -->
             <div id="form-controls" class="form-group">
                 <div class="preview-fixed-header">
                     <div class="preview-wrapper" id="preview-wrapper">
@@ -405,12 +535,12 @@
                         </div>
                     </div>
                     <div id="master-save-wrapper-controls">
-                        <button type="button" id="save-controls-btn" class="action-btn" style="margin-bottom:0;"><i class="fa-solid fa-save"></i> Save Changes</button>
+                        <button type="button" id="save-controls-btn" class="action-btn"><i class="fa-solid fa-save"></i> Save Changes</button>
                     </div>
                 </div>
 
                 <div class="editor-scrollable-controls">
-                    <div id="edit-prompt" style="text-align:center; padding: 15px 10px; color: #aaa; background: #1a1a1c; border-radius: 8px; border: 1px dashed #444; margin-bottom: 10px; font-size:12px;">
+                    <div id="edit-prompt" style="text-align:center; padding: 15px 10px; color: #aaa; background: var(--bg-panel); border-radius: 8px; border: 1px dashed #444; margin-bottom: 10px; font-size:12px;">
                         <i class="fa-solid fa-hand-pointer" style="font-size: 18px; margin-bottom: 6px; color:var(--accent-red);"></i><br>
                         Click any <i class="fa-solid fa-pen" style="color:var(--accent-red);"></i> pen icon in the preview above to edit that layer.
                     </div>
@@ -471,7 +601,7 @@
                             <div><label>Text Size</label><div class="stepper-control"><button type="button" class="stepper-btn" onclick="adj('clock_size', -2)"><i class="fa-solid fa-minus"></i></button><input type="number" id="clock_size" class="stepper-input" value="38"><button type="button" class="stepper-btn" onclick="adj('clock_size', 2)"><i class="fa-solid fa-plus"></i></button></div></div>
                             <div><label>Text Color</label><input type="color" id="clock_color" value="#ffffff"></div>
                         </div>
-                        <div class="checkbox-group" style="margin-bottom: 10px;"><input type="checkbox" id="bg_clock_transparent" checked> <span>Transparent Background</span></div>
+                        <div class="checkbox-group"><input type="checkbox" id="bg_clock_transparent" checked> <span>Transparent Background</span></div>
                         <label>Clock Box (Left / Right Color)</label>
                         <div class="dual-color"><input type="color" id="bg_clock1" value="#9400D3"><input type="color" id="bg_clock2" value="#9400D3"></div>
                     </div>
@@ -492,7 +622,7 @@
                             <div><label>Text Size</label><div class="stepper-control"><button type="button" class="stepper-btn" onclick="adj('ticker1_size', -2)"><i class="fa-solid fa-minus"></i></button><input type="number" id="ticker1_size" class="stepper-input" value="40"><button type="button" class="stepper-btn" onclick="adj('ticker1_size', 2)"><i class="fa-solid fa-plus"></i></button></div></div>
                             <div><label>Text Color</label><input type="color" id="ticker1_color" value="#ffffff"></div>
                         </div>
-                        <div class="checkbox-group" style="margin-bottom: 10px;"><input type="checkbox" id="bg_tick1_transparent" checked> <span>Transparent Marquee</span></div>
+                        <div class="checkbox-group"><input type="checkbox" id="bg_tick1_transparent" checked> <span>Transparent Marquee</span></div>
                         <label>Marquee Background (Left/Right Color)</label>
                         <div class="dual-color"><input type="color" id="bg_tick1_1" value="#cc0000"><input type="color" id="bg_tick1_2" value="#cc0000"></div>
                         <h4>Flash Intro Animation</h4>
@@ -520,7 +650,7 @@ NEWS</textarea></div>
                             <div><label>Box Text Size</label><div class="stepper-control"><button type="button" class="stepper-btn" onclick="adj('brk_box_size', -2)"><i class="fa-solid fa-minus"></i></button><input type="number" id="brk_box_size" class="stepper-input" value="32"><button type="button" class="stepper-btn" onclick="adj('brk_box_size', 2)"><i class="fa-solid fa-plus"></i></button></div></div>
                             <div><label>Box Text Color</label><input type="color" id="brk_box_color" value="#ffffff"></div>
                         </div>
-                        <div class="checkbox-group" style="margin-bottom: 10px;"><input type="checkbox" id="bg_brk_transparent" checked> <span>Transparent Left Box</span></div>
+                        <div class="checkbox-group"><input type="checkbox" id="bg_brk_transparent" checked> <span>Transparent Left Box</span></div>
                         <label>Left Box Background (Left/Right Color)</label>
                         <div class="dual-color"><input type="color" id="bg_brk_1" value="#cc0000"><input type="color" id="bg_brk_2" value="#cc0000"></div>
                     </div>
@@ -541,7 +671,7 @@ NEWS</textarea></div>
                             <div><label>Text Size</label><div class="stepper-control"><button type="button" class="stepper-btn" onclick="adj('ticker2_size', -2)"><i class="fa-solid fa-minus"></i></button><input type="number" id="ticker2_size" class="stepper-input" value="34"><button type="button" class="stepper-btn" onclick="adj('ticker2_size', 2)"><i class="fa-solid fa-plus"></i></button></div></div>
                         </div>
                         <div class="input-row"><div><label>Text Color</label><input type="color" id="ticker2_color" value="#ffffff"></div><div style="flex:1;"></div></div>
-                        <div class="checkbox-group" style="margin-bottom: 10px;"><input type="checkbox" id="bg_tick2_transparent" checked> <span>Transparent Marquee</span></div>
+                        <div class="checkbox-group"><input type="checkbox" id="bg_tick2_transparent" checked> <span>Transparent Marquee</span></div>
                         <label>Marquee Background (Left/Right Color)</label>
                         <div class="dual-color"><input type="color" id="bg_tick2_1" value="#1313e8"><input type="color" id="bg_tick2_2" value="#1313e8"></div>
                     </div>
@@ -554,7 +684,7 @@ NEWS</textarea></div>
                             <div><label>Box Text Size</label><div class="stepper-control"><button type="button" class="stepper-btn" onclick="adj('apts_box_size', -2)"><i class="fa-solid fa-minus"></i></button><input type="number" id="apts_box_size" class="stepper-input" value="32"><button type="button" class="stepper-btn" onclick="adj('apts_box_size', 2)"><i class="fa-solid fa-plus"></i></button></div></div>
                             <div><label>Box Text Color</label><input type="color" id="apts_box_color" value="#000000"></div>
                         </div>
-                        <div class="checkbox-group" style="margin-bottom: 10px;"><input type="checkbox" id="bg_apts_transparent" checked> <span>Transparent Left Box</span></div>
+                        <div class="checkbox-group"><input type="checkbox" id="bg_apts_transparent" checked> <span>Transparent Left Box</span></div>
                         <label>Left Box Background (Left/Right Color)</label>
                         <div class="dual-color"><input type="color" id="bg_apts_1" value="#ffff00"><input type="color" id="bg_apts_2" value="#ffff00"></div>
                     </div>
@@ -572,7 +702,7 @@ NEWS</textarea></div>
 
         const MAX_STYLE2_HOSTS = 8;
         let activeOperator = null;
-        let currentTable = 'url_playlist'; 
+        let currentTable = 'url_playlist';
         let editId = null;
         let activeInstantUrl = null;
         let activeStyle2ClipUrl = null;
@@ -588,6 +718,14 @@ NEWS</textarea></div>
             localDeviceId = 'DEV-' + Math.random().toString(36).substr(2, 10) + Date.now().toString(36);
             localStorage.setItem('mytv_device_id', localDeviceId);
         }
+
+        const PLATFORM_DEFAULTS = {
+            youtube: 'rtmp://a.rtmp.youtube.com/live2/',
+            kick: 'rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/',
+            twitch: 'rtmp://live.twitch.tv/app/',
+            facebook: 'rtmps://live-api-s.facebook.com:443/rtmp/',
+            custom: ''
+        };
 
         function isScheduledItem(startStr) {
             const s = (startStr || '').trim();
@@ -608,9 +746,7 @@ NEWS</textarea></div>
                     startEl.readOnly = false;
                     startEl.style.opacity = '1';
                     startEl.style.backgroundColor = '';
-                    if (!editId && (!isScheduledItem(startEl.value))) {
-                        startEl.value = lastScheduledEndTime || '07:00:00';
-                    }
+                    if (!editId && !isScheduledItem(startEl.value)) startEl.value = lastScheduledEndTime || '07:00:00';
                 }
                 if (endCol) endCol.style.display = 'block';
                 calculateEnd();
@@ -628,7 +764,6 @@ NEWS</textarea></div>
             }
         };
 
-        /* Convert Dropbox share URLs (?dl=0 / ?dl=1) to inline direct links (?raw=1) */
         function normalizeDirectMediaUrl(url) {
             const raw = (url || '').trim();
             if (!raw) return '';
@@ -651,24 +786,16 @@ NEWS</textarea></div>
         function isDirectVideoFile(url) {
             if (!url) return false;
             const clean = normalizeDirectMediaUrl(url);
-            try {
-                const parsed = new URL(clean);
-                if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(parsed.pathname)) return true;
-            } catch (e) {
-                if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true;
-            }
+            try { if (/\.(mp4|webm|ogg|m4v|mov)$/i.test(new URL(clean).pathname)) return true; }
+            catch (e) { if (/\.(mp4|webm|ogg|m4v|mov)(\?.*|#.*)?$/i.test(clean)) return true; }
             return false;
         }
 
         function isDirectImageFile(url) {
             if (!url) return false;
             const clean = normalizeDirectMediaUrl(url);
-            try {
-                const parsed = new URL(clean);
-                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(parsed.pathname)) return true;
-            } catch (e) {
-                if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true;
-            }
+            try { if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(new URL(clean).pathname)) return true; }
+            catch (e) { if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true; }
             return false;
         }
 
@@ -696,13 +823,27 @@ NEWS</textarea></div>
             return c1 === c2 ? c1 : `linear-gradient(90deg, ${c1}, ${c2})`;
         }
 
+        /* Multi-platform Host Parsing (Kick, Twitch, YouTube UC/URL, Facebook URL/username) */
+        function splitPlatformHost(rawStr) {
+            const s = String(rawStr || '').trim();
+            if (!s) return { platform: 'kick', value: '' };
+            const lower = s.toLowerCase();
+            if (lower.startsWith('kick:')) return { platform: 'kick', value: s.slice(5).trim() };
+            if (lower.startsWith('twitch:')) return { platform: 'twitch', value: s.slice(7).trim() };
+            if (lower.startsWith('youtube:')) return { platform: 'youtube', value: s.slice(8).trim() };
+            if (lower.startsWith('facebook:')) return { platform: 'facebook', value: s.slice(9).trim() };
+            if (lower.includes('youtube.com') || lower.includes('youtu.be') || /^UC[\w-]{10,}$/.test(s)) return { platform: 'youtube', value: s };
+            if (lower.includes('twitch.tv')) return { platform: 'twitch', value: s };
+            if (lower.includes('facebook.com') || lower.includes('fb.watch')) return { platform: 'facebook', value: s };
+            return { platform: 'kick', value: s };
+        }
+
         function extractKickUsername(input) {
             const raw = (input || '').trim();
             if (!raw) return '';
             if (raw.toLowerCase().includes('kick.com')) {
                 try {
-                    const parsed = new URL(raw.startsWith('http') ? raw : 'https://' + raw);
-                    const parts = parsed.pathname.split('/').filter(Boolean);
+                    const parts = new URL(raw.startsWith('http') ? raw : 'https://' + raw).pathname.split('/').filter(Boolean);
                     if (parts.length > 0) return parts[0];
                 } catch (e) {}
             }
@@ -753,8 +894,25 @@ NEWS</textarea></div>
                     }
                 } catch (e) {}
             }
-            if (allowPlainChannel) return `https://player.twitch.tv/?channel=${encodeURIComponent(raw)}&parent=${parentHost}&autoplay=true&muted=false`;
+            if (allowPlainChannel) return `https://player.twitch.tv/?channel=${encodeURIComponent(raw.replace(/^@/, ''))}&parent=${parentHost}&autoplay=true&muted=false`;
             return null;
+        }
+
+        function buildHostEmbedUrl(platform, value) {
+            const v = (value || '').trim();
+            if (!v) return null;
+            if (platform === 'twitch') return buildTwitchEmbedUrl(v, true);
+            if (platform === 'youtube') {
+                if (/^UC[\w-]{10,}$/.test(v)) return `https://www.youtube.com/embed/live_stream?channel=${encodeURIComponent(v)}&autoplay=1&mute=0`;
+                const ytMatch = v.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
+                if (ytMatch && ytMatch[1]) return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=0`;
+                return null;
+            }
+            if (platform === 'facebook') {
+                const fbUrl = v.startsWith('http') ? v : `https://www.facebook.com/${encodeURIComponent(v.replace(/^@/, ''))}/live`;
+                return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(fbUrl)}&show_text=false&autoplay=true`;
+            }
+            return buildKickEmbedUrl(v, true);
         }
 
         function clampHostCount(val) {
@@ -767,13 +925,9 @@ NEWS</textarea></div>
         function parseStyle2Hosts(data) {
             let list = [];
             if (data && data.style2_hosts) {
-                if (Array.isArray(data.style2_hosts)) {
-                    list = data.style2_hosts.map(x => String(x || '').trim());
-                } else if (typeof data.style2_hosts === 'string') {
-                    try {
-                        const parsed = JSON.parse(data.style2_hosts);
-                        if (Array.isArray(parsed)) list = parsed.map(x => String(x || '').trim());
-                    } catch (e) {}
+                if (Array.isArray(data.style2_hosts)) list = data.style2_hosts.map(x => String(x || '').trim());
+                else if (typeof data.style2_hosts === 'string') {
+                    try { const parsed = JSON.parse(data.style2_hosts); if (Array.isArray(parsed)) list = parsed.map(x => String(x || '').trim()); } catch (e) {}
                 }
             }
             if (list.length === 0 && data && data.twitch_username) list = [String(data.twitch_username).trim()];
@@ -781,8 +935,27 @@ NEWS</textarea></div>
         }
 
         function syncCacheFromInputs() {
-            document.querySelectorAll('#s2-hosts-inputs-container .s2-host-input').forEach((inp, idx) => { style2HostsCache[idx] = inp.value; });
+            document.querySelectorAll('#s2-hosts-inputs-container .host-input-row').forEach((row, idx) => {
+                const sel = row.querySelector('select');
+                const inp = row.querySelector('input');
+                const p = sel ? sel.value : 'kick';
+                const v = inp ? inp.value.trim() : '';
+                style2HostsCache[idx] = v ? (p === 'kick' ? v : `${p}:${v}`) : '';
+            });
         }
+
+        function getHostPlaceholder(p) {
+            if (p === 'youtube') return 'Channel ID (UC...) or live URL';
+            if (p === 'facebook') return 'Public live URL or Page username';
+            if (p === 'twitch') return 'Twitch username (e.g. mohanhlive)';
+            return 'Kick username (e.g. hmohanlive)';
+        }
+
+        window.onHostPlatformChange = function(idx, platform) {
+            const inp = document.getElementById(`input-live-host-s2-${idx}`);
+            if (inp) inp.placeholder = getHostPlaceholder(platform);
+            syncCacheFromInputs();
+        };
 
         function renderStyle2HostInputs(countVal, valuesArray = null) {
             const container = document.getElementById('s2-hosts-inputs-container');
@@ -793,9 +966,19 @@ NEWS</textarea></div>
             while (style2HostsCache.length < count) style2HostsCache.push('');
             let html = '';
             for (let i = 0; i < count; i++) {
-                const labelText = i === 0 ? 'Kick Username 1 (Host)' : `Kick Username ${i + 1}`;
-                const safeVal = (style2HostsCache[i] || '').replace(/"/g, '&quot;');
-                html += `<label>${labelText}</label><input type="text" id="input-live-kick-s2-${i}" class="s2-host-input" data-index="${i}" value="${safeVal}" placeholder="Enter Kick username ${i + 1}..." oninput="style2HostsCache[${i}] = this.value">`;
+                const { platform, value } = splitPlatformHost(style2HostsCache[i]);
+                const safeVal = value.replace(/"/g, '&quot;');
+                const labelText = i === 0 ? 'Live Input 1 (Host)' : `Live Input ${i + 1}`;
+                html += `<label>${labelText}</label>
+                <div class="host-input-row">
+                    <select id="select-live-platform-s2-${i}" onchange="onHostPlatformChange(${i}, this.value)">
+                        <option value="kick" ${platform === 'kick' ? 'selected' : ''}>Kick</option>
+                        <option value="twitch" ${platform === 'twitch' ? 'selected' : ''}>Twitch</option>
+                        <option value="youtube" ${platform === 'youtube' ? 'selected' : ''}>YouTube</option>
+                        <option value="facebook" ${platform === 'facebook' ? 'selected' : ''}>Facebook</option>
+                    </select>
+                    <input type="text" id="input-live-host-s2-${i}" value="${safeVal}" placeholder="${getHostPlaceholder(platform)}" oninput="syncCacheFromInputs()">
+                </div>`;
             }
             container.innerHTML = html;
         }
@@ -819,11 +1002,124 @@ NEWS</textarea></div>
             if (countInput && String(countInput.value) !== String(count)) countInput.value = count;
             const rawList = [];
             for (let i = 0; i < count; i++) {
-                const el = document.getElementById(`input-live-kick-s2-${i}`);
-                rawList.push(extractKickUsername(el ? el.value : ''));
+                const sel = document.getElementById(`select-live-platform-s2-${i}`);
+                const inp = document.getElementById(`input-live-host-s2-${i}`);
+                const p = sel ? sel.value : 'kick';
+                const v = inp ? inp.value.trim() : '';
+                if (!v) rawList.push('');
+                else rawList.push(p === 'kick' ? extractKickUsername(v) : `${p}:${v}`);
             }
             return { count, rawList, nonEmpty: rawList.filter(Boolean) };
         }
+
+        /* Output (RTMP / UDP) UI helpers */
+        window.toggleDestCard = function(n) {
+            const checked = document.getElementById(`out-d${n}-enabled`)?.checked;
+            document.getElementById(`out-dest-${n}`)?.classList.toggle('enabled', Boolean(checked));
+        };
+        window.toggleUdpCard = function() {
+            const checked = document.getElementById('out-udp-enabled')?.checked;
+            document.getElementById('out-udp-card')?.classList.toggle('enabled', Boolean(checked));
+        };
+        window.onDestPlatformChange = function(n) {
+            const p = document.getElementById(`out-d${n}-platform`)?.value;
+            const wrap = document.getElementById(`out-d${n}-url-wrap`);
+            if (wrap) wrap.style.display = (p === 'custom') ? 'block' : 'none';
+        };
+        window.pasteToInput = async function(id) {
+            try {
+                const text = await navigator.clipboard.readText();
+                const el = document.getElementById(id);
+                if (el && text) el.value = text.trim();
+            } catch (e) {
+                alert("Clipboard permission denied. Please paste manually.");
+            }
+        };
+
+        function updateOutputStatusUI(isActive) {
+            const pill = document.getElementById('output-status-pill');
+            if (!pill) return;
+            if (isActive) {
+                pill.classList.add('on');
+                pill.innerHTML = `<i class="fa-solid fa-circle" style="font-size:9px; margin-right:6px;"></i> Output Status: STREAMING`;
+            } else {
+                pill.classList.remove('on');
+                pill.textContent = 'Output Status: OFF';
+            }
+        }
+
+        function buildOutputPayloadFromDOM() {
+            const readDest = (n) => {
+                const platform = document.getElementById(`out-d${n}-platform`)?.value || 'youtube';
+                const customUrl = document.getElementById(`out-d${n}-url`)?.value.trim() || '';
+                return {
+                    enabled: Boolean(document.getElementById(`out-d${n}-enabled`)?.checked),
+                    platform,
+                    server_url: platform === 'custom' ? customUrl : (PLATFORM_DEFAULTS[platform] || ''),
+                    stream_key: document.getElementById(`out-d${n}-key`)?.value.trim() || ''
+                };
+            };
+            return {
+                resolution: document.getElementById('out-resolution')?.value || '720p',
+                fps: parseInt(document.getElementById('out-fps')?.value || '30', 10),
+                bitrate_kbps: parseInt(document.getElementById('out-bitrate')?.value || '0', 10) || null,
+                destinations: [readDest(1), readDest(2), readDest(3)],
+                udp: {
+                    enabled: Boolean(document.getElementById('out-udp-enabled')?.checked),
+                    ip: document.getElementById('out-udp-ip')?.value.trim() || '239.0.0.1',
+                    port: parseInt(document.getElementById('out-udp-port')?.value || '1234', 10)
+                }
+            };
+        }
+
+        function applyOutputConfigToUI(cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            if (cfg.resolution && document.getElementById('out-resolution')) document.getElementById('out-resolution').value = cfg.resolution;
+            if (cfg.fps && document.getElementById('out-fps')) document.getElementById('out-fps').value = String(cfg.fps);
+            if (document.getElementById('out-bitrate')) document.getElementById('out-bitrate').value = cfg.bitrate_kbps || '';
+            if (Array.isArray(cfg.destinations)) {
+                cfg.destinations.slice(0, 3).forEach((d, idx) => {
+                    const n = idx + 1;
+                    const chk = document.getElementById(`out-d${n}-enabled`);
+                    if (chk) chk.checked = Boolean(d.enabled);
+                    const sel = document.getElementById(`out-d${n}-platform`);
+                    if (sel && d.platform) sel.value = d.platform;
+                    const u = document.getElementById(`out-d${n}-url`);
+                    if (u && d.platform === 'custom') u.value = d.server_url || '';
+                    const k = document.getElementById(`out-d${n}-key`);
+                    if (k) k.value = d.stream_key || '';
+                    onDestPlatformChange(n);
+                    toggleDestCard(n);
+                });
+            }
+            if (cfg.udp) {
+                const uChk = document.getElementById('out-udp-enabled');
+                if (uChk) uChk.checked = Boolean(cfg.udp.enabled);
+                if (cfg.udp.ip && document.getElementById('out-udp-ip')) document.getElementById('out-udp-ip').value = cfg.udp.ip;
+                if (cfg.udp.port && document.getElementById('out-udp-port')) document.getElementById('out-udp-port').value = cfg.udp.port;
+                toggleUdpCard();
+            }
+        }
+
+        window.saveOutputSettings = async function(btnEl) {
+            if (!activeOperator) return;
+            const cfg = buildOutputPayloadFromDOM();
+            const { error } = await db.from('operators').update({ rtmp_outputs: cfg }).eq('code', activeOperator);
+            if (error) { alert("Error saving output settings: " + error.message); return; }
+            if (btnEl) {
+                const orig = btnEl.innerHTML; const bg = btnEl.style.backgroundColor;
+                btnEl.style.backgroundColor = '#28a745'; btnEl.innerHTML = '<i class="fa-solid fa-check"></i> Saved!';
+                setTimeout(() => { btnEl.style.backgroundColor = bg; btnEl.innerHTML = orig; }, 1600);
+            }
+        };
+
+        window.setOutputActive = async function(isActive) {
+            if (!activeOperator) return;
+            const payload = { output_active: isActive, rtmp_outputs: buildOutputPayloadFromDOM() };
+            const { error } = await db.from('operators').update(payload).eq('code', activeOperator);
+            if (error) { alert("Error updating output state: " + error.message); return; }
+            updateOutputStatusUI(isActive);
+        };
 
         function setupOperatorRealtime() {
             if (!activeOperator) return;
@@ -843,10 +1139,10 @@ NEWS</textarea></div>
             document.querySelectorAll('#form-live .sub-tab-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
             document.querySelectorAll('#form-live .live-sub-group').forEach(g => g.classList.remove('active'));
-            const target = document.getElementById('live-sub-style2');
+            const target = document.getElementById(styleId === 'output' ? 'live-sub-output' : 'live-sub-style2');
             if (target) target.classList.add('active');
             loadLiveStatus();
-            loadStyle2Clips();
+            if (styleId !== 'output') loadStyle2Clips();
             setTimeout(() => { document.querySelectorAll('#live-sub-style2 textarea').forEach(el => autoResizeTextarea(el)); }, 30);
         };
 
@@ -872,17 +1168,18 @@ NEWS</textarea></div>
         function applyOperatorRowToUI(data) {
             if (!data) return;
             updateLiveStatusUI(Boolean(data.is_live));
+            if (data.output_active !== undefined) updateOutputStatusUI(Boolean(data.output_active));
+            const isEditingOutput = document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('out-');
+            if (data.rtmp_outputs && !isEditingOutput) applyOutputConfigToUI(data.rtmp_outputs);
 
             if (data.instant_play_url !== undefined) {
                 const prevInstantUrl = activeInstantUrl;
                 activeInstantUrl = data.instant_play_url ? String(data.instant_play_url).trim() : null;
-                if (prevInstantUrl !== activeInstantUrl && currentTable === 'url_playlist') {
-                    highlightCurrentVideo();
-                }
+                if (prevInstantUrl !== activeInstantUrl && currentTable === 'url_playlist') highlightCurrentVideo();
             }
 
             const activeEl = document.activeElement;
-            const isEditingS2Hosts = activeEl && (activeEl.id === 'input-s2-host-count' || activeEl.classList.contains('s2-host-input'));
+            const isEditingS2Hosts = activeEl && (activeEl.id === 'input-s2-host-count' || activeEl.id.startsWith('input-live-host-s2-') || activeEl.id.startsWith('select-live-platform-s2-'));
             if (!isEditingS2Hosts) {
                 const parsedHosts = parseStyle2Hosts(data);
                 const savedCount = clampHostCount(data.style2_host_count || parsedHosts.length || 1);
@@ -897,16 +1194,10 @@ NEWS</textarea></div>
             activeStyle2ShowVideo = data.style2_show_video !== false;
 
             const frameInput = document.getElementById('input-s2-frame-url');
-            if (frameInput && document.activeElement !== frameInput) {
-                frameInput.value = data.style2_frame_url || '';
-                autoResizeTextarea(frameInput);
-            }
-            const chkVideo = document.getElementById('chk-s2-show-video');
-            if (chkVideo) chkVideo.checked = activeStyle2ShowVideo;
-            const chkFrame = document.getElementById('chk-s2-show-frame');
-            if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
-            const chkBorder = document.getElementById('chk-s2-show-border');
-            if (chkBorder) chkBorder.checked = data.style2_show_border !== false;
+            if (frameInput && document.activeElement !== frameInput) { frameInput.value = data.style2_frame_url || ''; autoResizeTextarea(frameInput); }
+            const chkVideo = document.getElementById('chk-s2-show-video'); if (chkVideo) chkVideo.checked = activeStyle2ShowVideo;
+            const chkFrame = document.getElementById('chk-s2-show-frame'); if (chkFrame) chkFrame.checked = data.style2_show_frame !== false;
+            const chkBorder = document.getElementById('chk-s2-show-border'); if (chkBorder) chkBorder.checked = data.style2_show_border !== false;
 
             const borderColorInput = document.getElementById('input-s2-border-color');
             if (data.style2_border_color !== undefined || !activeStyle2BorderColor) {
@@ -917,10 +1208,8 @@ NEWS</textarea></div>
 
             const focusMode = data.style2_focus || 'host_full';
             const isClipsFull = activeStyle2ShowVideo && (focusMode === 'clip_full' || focusMode === 'video');
-            const chkFocus = document.getElementById('chk-s2-focus');
-            if (chkFocus) chkFocus.checked = isClipsFull;
+            const chkFocus = document.getElementById('chk-s2-focus'); if (chkFocus) chkFocus.checked = isClipsFull;
             updateFocusLabels(isClipsFull);
-
             if (prevClipUrl !== activeStyle2ClipUrl || prevShowVideo !== activeStyle2ShowVideo) loadStyle2Clips();
         }
 
@@ -937,9 +1226,9 @@ NEWS</textarea></div>
         window.saveStyle2HostsOnly = async function(btnEl) {
             if (!activeOperator) return;
             const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
-            if (nonEmpty.length === 0) { alert("Please enter at least one Kick username."); return; }
+            if (nonEmpty.length === 0) { alert("Please enter at least one host username/URL."); return; }
             const { data: updatedRow, error } = await db.from('operators').update({ twitch_username: nonEmpty[0], style2_host_count: count, style2_hosts: rawList }).eq('code', activeOperator).select().maybeSingle();
-            if (error) { alert("Error updating hosts: " + error.message); }
+            if (error) alert("Error updating hosts: " + error.message);
             else {
                 if (updatedRow) applyOperatorRowToUI(updatedRow);
                 if (btnEl) {
@@ -956,7 +1245,7 @@ NEWS</textarea></div>
             if (isLive) {
                 updatePayload.live_style = 'style2';
                 const { count, rawList, nonEmpty } = getStyle2HostsFromDOM();
-                if (nonEmpty.length === 0) { alert("Please enter at least one Kick username first."); return; }
+                if (nonEmpty.length === 0) { alert("Please enter at least one live host first."); return; }
                 updatePayload.twitch_username = nonEmpty[0];
                 updatePayload.style2_host_count = count;
                 updatePayload.style2_hosts = rawList;
@@ -977,7 +1266,7 @@ NEWS</textarea></div>
                 }
             }
             const { data: updatedRow, error } = await db.from('operators').update(updatePayload).eq('code', activeOperator).select().maybeSingle();
-            if (error) { alert("Error updating live streaming status: " + error.message); }
+            if (error) alert("Error updating live streaming status: " + error.message);
             else {
                 if (isLive) activeInstantUrl = null;
                 if (updatedRow) applyOperatorRowToUI(updatedRow); else updateLiveStatusUI(isLive);
@@ -988,16 +1277,14 @@ NEWS</textarea></div>
         window.loadLivePreview = async function() {
             const liveIframe = document.getElementById('live-preview-iframe-s2');
             if (!liveIframe || !activeOperator) return;
-            const { nonEmpty } = getStyle2HostsFromDOM();
-            let rawChannel = nonEmpty[0] || '';
-            if (!rawChannel) {
-                const { data: opData, error } = await db.from('operators').select('twitch_username').eq('code', activeOperator).maybeSingle();
-                if (error) { alert("Error loading Kick channel: " + error.message); return; }
-                rawChannel = opData && opData.twitch_username ? opData.twitch_username.trim() : '';
-            }
-            if (!rawChannel) { alert("Please enter a Kick username."); return; }
-            const embedUrl = buildKickEmbedUrl(rawChannel, true);
-            if (embedUrl) liveIframe.src = embedUrl;
+            const sel0 = document.getElementById('select-live-platform-s2-0');
+            const inp0 = document.getElementById('input-live-host-s2-0');
+            const platform = sel0 ? sel0.value : 'kick';
+            const value = inp0 ? inp0.value.trim() : '';
+            if (!value) { alert("Please enter Host 1 username or URL first."); return; }
+            const embedUrl = buildHostEmbedUrl(platform, value);
+            if (!embedUrl) { alert("For YouTube, please enter a Channel ID (UC...) or a valid live video URL."); return; }
+            liveIframe.src = embedUrl;
         };
 
         window.loadChannelPreview = function() {
@@ -1118,7 +1405,7 @@ NEWS</textarea></div>
                 if (updatedRow) applyOperatorRowToUI(updatedRow);
                 loadStyle2Clips();
                 statusBadge.style.display = 'block'; statusBadge.style.backgroundColor = '#28a745'; statusBadge.style.color = '#fff';
-                statusBadge.innerText = isDirectImageFile(clipUrl) ? 'Showing image in Live Debate + News Clips split view!' : 'Playing clip in Live Debate + News Clips split view!';
+                statusBadge.innerText = isDirectImageFile(clipUrl) ? 'Showing image in split view!' : 'Playing clip in split view!';
                 setTimeout(() => { statusBadge.style.display = 'none'; }, 2500);
             }
         };
@@ -1194,10 +1481,10 @@ NEWS</textarea></div>
             if(el) { el.value = (parseInt(el.value) || 0) + delta; updatePreview(); }
         };
 
-        const inputUrl = document.getElementById('input-url'); 
-        const inputStart = document.getElementById('input-start'); 
-        const inputDuration = document.getElementById('input-duration'); 
-        const inputEnd = document.getElementById('input-end'); 
+        const inputUrl = document.getElementById('input-url');
+        const inputStart = document.getElementById('input-start');
+        const inputDuration = document.getElementById('input-duration');
+        const inputEnd = document.getElementById('input-end');
         const autoSetNext = document.getElementById('auto-start-checkbox');
         
         window.timeToSec = function(t) { const [h, m, s] = (t || '00:00:00').split(':').map(Number); return (h * 3600) + (m * 60) + s; }
@@ -1214,8 +1501,7 @@ NEWS</textarea></div>
         inputDuration.addEventListener('input', calculateEnd);
 
         inputUrl.addEventListener('input', () => {
-            const url = inputUrl.value.trim();
-            if (!url) return;
+            const url = inputUrl.value.trim(); if (!url) return;
             const twitchVodId = extractTwitchVodId(url);
             if (twitchVodId) { fetchTwitchDuration(twitchVodId); return; }
             if (isDirectImageFile(url) || url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv') || url.toLowerCase().includes('kick.com')) {
@@ -1305,7 +1591,7 @@ NEWS</textarea></div>
                 iframePlayer.style.display = 'none'; iframePlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 videoPlayer.style.display = 'block'; videoPlayer.src = directUrl;
-                videoPlayer.play().catch(e => console.log('Auto-play blocked or error in test player', e));
+                videoPlayer.play().catch(e => console.log('Auto-play blocked', e));
             }
         };
 
@@ -1315,17 +1601,26 @@ NEWS</textarea></div>
             const loadDiv = document.getElementById('login-loading');
             errDiv.style.display = 'none'; loadDiv.style.display = 'block';
             const { data: opData, error: opErr } = await db.from('operators').select('*').eq('code', code).single();
-            if (opErr || !opData || new Date(opData.expires_at) < new Date()) { loadDiv.style.display = 'none'; errDiv.innerText = "Invalid or Expired Code"; errDiv.style.display = 'block'; return; }
+            if (opErr || !opData || new Date(opData.expires_at) < new Date()) {
+                loadDiv.style.display = 'none'; errDiv.innerText = "Invalid or Expired Code"; errDiv.style.display = 'block'; return;
+            }
             const maxDevices = (opData.max_devices !== null && opData.max_devices !== undefined) ? opData.max_devices : 1;
-            if (maxDevices <= 0) { loadDiv.style.display = 'none'; errDiv.innerText = "Contact Admin."; errDiv.style.display = 'block'; return; }
-            const { data: devData, error: devErr } = await db.from('operator_devices').select('*').eq('operator_code', code);
-            if (devErr) { loadDiv.style.display = 'none'; errDiv.innerText = "Database Error"; errDiv.style.display = 'block'; return; }
-            const isAlreadyRegistered = devData.find(d => d.device_id === localDeviceId);
+            if (maxDevices <= 0) {
+                loadDiv.style.display = 'none'; errDiv.innerText = "Contact Admin."; errDiv.style.display = 'block'; return;
+            }
+            // Only count index.html devices (device_type = 'index')
+            const { data: devData, error: devErr } = await db.from('operator_devices').select('*').eq('operator_code', code).eq('device_type', 'index');
+            if (devErr) {
+                loadDiv.style.display = 'none'; errDiv.innerText = "Database Error"; errDiv.style.display = 'block'; return;
+            }
+            const isAlreadyRegistered = (devData || []).find(d => d.device_id === localDeviceId);
             if (!isAlreadyRegistered) {
-                if (devData.length >= maxDevices) { loadDiv.style.display = 'none'; errDiv.innerText = `Contact Admin.`; errDiv.style.display = 'block'; return; }
+                if ((devData || []).length >= maxDevices) {
+                    loadDiv.style.display = 'none'; errDiv.innerText = "Web Admin device limit reached. Contact Admin."; errDiv.style.display = 'block'; return;
+                }
                 let ua = navigator.userAgent;
-                let dName = ua.includes('Android') ? 'Android Box' : (ua.includes('Windows') ? 'Windows Web' : 'Web Browser');
-                await db.from('operator_devices').insert([{ operator_code: code, device_id: localDeviceId, device_name: dName }]);
+                let dName = ua.includes('Android') ? 'Android Web' : (ua.includes('Windows') ? 'Windows Web' : 'Web Browser');
+                await db.from('operator_devices').insert([{ operator_code: code, device_id: localDeviceId, device_name: dName, device_type: 'index' }]);
             }
             localStorage.setItem('mytv_saved_operator_code', code);
             activeOperator = code;
@@ -1406,37 +1701,28 @@ NEWS</textarea></div>
             const inputName = document.getElementById('input-name');
             if(inputName) { inputName.value = name; autoResizeTextarea(inputName); }
             inputDuration.value = dur;
-            if (isScheduledItem(start)) {
-                selectScheduleMode('schedule');
-                inputStart.value = start;
-                inputEnd.value = end;
-            } else {
-                selectScheduleMode('unscheduled');
-            }
+            if (isScheduledItem(start)) { selectScheduleMode('schedule'); inputStart.value = start; inputEnd.value = end; }
+            else selectScheduleMode('unscheduled');
             startEditMode(id);
         };
 
         function renderCard(id, previewHtml, editAction) {
             const div = document.createElement('div');
-            div.className = 'admin-card'; div.style.padding = '15px'; div.style.marginBottom = '10px'; div.style.display = 'block';
-            div.innerHTML = `<div style="margin-bottom: 15px; font-size: 14px; line-height: 1.5; word-break: break-all;">${previewHtml}</div><div style="display: flex; gap: 10px;"><button type="button" class="btn-sm edit-btn" style="flex:1; padding:10px; font-size: 13px; margin:0;" onclick="${editAction}"><i class="fa-solid fa-pen"></i> Edit</button><button type="button" class="btn-sm delete-btn" style="flex:1; padding:10px; font-size: 13px; margin:0;" onclick="deleteEntry(${id})"><i class="fa-solid fa-trash"></i> Delete</button></div>`;
+            div.className = 'admin-card'; div.style.padding = '14px'; div.style.marginBottom = '10px'; div.style.display = 'block';
+            div.innerHTML = `<div style="margin-bottom: 12px; font-size: 13px; line-height: 1.5; word-break: break-all;">${previewHtml}</div><div style="display: flex; gap: 8px;"><button type="button" class="btn-sm edit-btn" style="flex:1; padding:9px; font-size: 12px; margin:0;" onclick="${editAction}"><i class="fa-solid fa-pen"></i> Edit</button><button type="button" class="btn-sm delete-btn" style="flex:1; padding:9px; font-size: 12px; margin:0;" onclick="deleteEntry(${id})"><i class="fa-solid fa-trash"></i> Delete</button></div>`;
             return div;
         }
 
-        // Exact match with channel.html: 1) instant_play_url -> 2) fixed time schedule -> 3) sequential fallback
         window.highlightCurrentVideo = function() {
             if (currentTable !== 'url_playlist') return;
             const rows = Array.from(document.querySelectorAll('#data-list table tbody tr'));
             if (!rows.length) return;
-
             const currentSecs = window.timeToSec(new Date().toTimeString().slice(0, 8));
             let matchedIndex = -1;
-
             if (activeInstantUrl) {
                 const targetUrl = activeInstantUrl.trim();
                 matchedIndex = rows.findIndex(r => (r.getAttribute('data-url') || '').trim() === targetUrl);
             }
-
             if (matchedIndex === -1) {
                 for (let i = 0; i < rows.length; i++) {
                     const row = rows[i];
@@ -1447,57 +1733,36 @@ NEWS</textarea></div>
                     const durSecs = window.timeToSec(row.cells[1].innerText);
                     if (durSecs <= 0) continue;
                     const endSecs = (startSecs + durSecs) % 86400;
-                    if (startSecs <= endSecs) {
-                        if (currentSecs >= startSecs && currentSecs < endSecs) { matchedIndex = i; break; }
-                    } else {
-                        if (currentSecs >= startSecs || currentSecs < endSecs) { matchedIndex = i; break; }
+                    if (startSecs <= endSecs ? (currentSecs >= startSecs && currentSecs < endSecs) : (currentSecs >= startSecs || currentSecs < endSecs)) {
+                        matchedIndex = i; break;
                     }
                 }
             }
-
             if (matchedIndex === -1) {
                 let totalDuration = 0;
-                const durations = rows.map(row => {
-                    const d = (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0;
-                    totalDuration += d;
-                    return d;
-                });
+                const durations = rows.map(row => { const d = (row.cells && row.cells.length >= 2) ? (window.timeToSec(row.cells[1].innerText) || 0) : 0; totalDuration += d; return d; });
                 if (totalDuration > 0) {
                     const playTime = currentSecs % totalDuration;
                     let runningSum = 0;
                     for (let i = 0; i < rows.length; i++) {
-                        if (playTime >= runningSum && playTime < runningSum + durations[i]) {
-                            matchedIndex = i;
-                            break;
-                        }
+                        if (playTime >= runningSum && playTime < runningSum + durations[i]) { matchedIndex = i; break; }
                         runningSum += durations[i];
                     }
                 }
             }
-
             rows.forEach((row, idx) => {
-                const oldTag = row.querySelector('.now-playing-tag');
-                if (oldTag) oldTag.remove();
+                const oldTag = row.querySelector('.now-playing-tag'); if (oldTag) oldTag.remove();
                 if (idx === matchedIndex) {
-                    row.style.backgroundColor = 'rgba(40, 167, 69, 0.18)';
+                    row.style.backgroundColor = 'rgba(40, 167, 69, 0.16)';
                     row.cells[0].style.boxShadow = 'inset 4px 0 0 #28a745';
-                    if (row.cells[2]) {
-                        const tag = document.createElement('div');
-                        tag.className = 'now-playing-tag';
-                        tag.textContent = 'LIVE';
-                        row.cells[2].appendChild(tag);
-                    }
-                } else {
-                    row.style.backgroundColor = 'transparent';
-                    row.cells[0].style.boxShadow = 'none';
-                }
+                    if (row.cells[2]) { const tag = document.createElement('div'); tag.className = 'now-playing-tag'; tag.textContent = 'LIVE'; row.cells[2].appendChild(tag); }
+                } else { row.style.backgroundColor = 'transparent'; row.cells[0].style.boxShadow = 'none'; }
             });
         };
         setInterval(highlightCurrentVideo, 5000);
 
         async function loadData() {
             if (!activeOperator) return;
-
             if (currentTable === 'overlay_settings') {
                 const { data } = await db.from('overlay_settings').select('*').eq('operator_code', activeOperator).maybeSingle();
                 const s = data || {};
@@ -1509,53 +1774,30 @@ NEWS</textarea></div>
                 document.getElementById('chk-apts').checked = s.show_apts !== false;
                 document.getElementById('input-logo-news').value = s.logo_news_url || 'news.png';
                 document.getElementById('input-logo-channel').value = s.logo_channel_url || 'logo.png';
-                document.getElementById('pos_logo_x').value = s.logo_x || 0;
-                document.getElementById('pos_logo_y').value = s.logo_y || 0;
-                document.getElementById('pos_logo1_x').value = s.logo1_x || 0;
-                document.getElementById('pos_logo1_y').value = s.logo1_y || 0;
-                document.getElementById('logo_w').value = s.logo_w || 250;
-                document.getElementById('logo_h').value = s.logo_h || 180;
-                document.getElementById('logo1_w').value = s.logo1_w || 250;
-                document.getElementById('logo1_h').value = s.logo1_h || 160;
-                document.getElementById('pos_slider_x').value = s.slider_x || 0;
-                document.getElementById('pos_slider_y').value = s.slider_y || 0;
-                document.getElementById('banner_w').value = s.banner_w || 1920;
-                document.getElementById('banner_h').value = s.banner_h || 160;
-                document.getElementById('pos_ticker1_x').value = s.ticker1_x || 0;
-                document.getElementById('pos_ticker1_y').value = s.ticker1_y || 0;
-                document.getElementById('row1_w').value = s.row1_w || 1920;
-                document.getElementById('row1_h').value = s.row1_h || 110;
-                document.getElementById('brk_box_x').value = s.brk_box_x || 0;
-                document.getElementById('brk_box_y').value = s.brk_box_y || 0;
-                document.getElementById('brk_box_w').value = s.brk_box_w || 280;
-                document.getElementById('brk_box_h').value = s.brk_box_h || 110;
-                document.getElementById('clock_x').value = s.clock_x || 0;
-                document.getElementById('clock_y').value = s.clock_y || 0;
-                document.getElementById('clock_w').value = s.clock_w || 260;
-                document.getElementById('clock_h').value = s.clock_h || 110;
-                document.getElementById('pos_ticker2_x').value = s.ticker2_x || 0;
-                document.getElementById('pos_ticker2_y').value = s.ticker2_y || 0;
-                document.getElementById('row2_w').value = s.row2_w || 1920;
-                document.getElementById('row2_h').value = s.row2_h || 80;
+                document.getElementById('pos_logo_x').value = s.logo_x || 0; document.getElementById('pos_logo_y').value = s.logo_y || 0;
+                document.getElementById('pos_logo1_x').value = s.logo1_x || 0; document.getElementById('pos_logo1_y').value = s.logo1_y || 0;
+                document.getElementById('logo_w').value = s.logo_w || 250; document.getElementById('logo_h').value = s.logo_h || 180;
+                document.getElementById('logo1_w').value = s.logo1_w || 250; document.getElementById('logo1_h').value = s.logo1_h || 160;
+                document.getElementById('pos_slider_x').value = s.slider_x || 0; document.getElementById('pos_slider_y').value = s.slider_y || 0;
+                document.getElementById('banner_w').value = s.banner_w || 1920; document.getElementById('banner_h').value = s.banner_h || 160;
+                document.getElementById('pos_ticker1_x').value = s.ticker1_x || 0; document.getElementById('pos_ticker1_y').value = s.ticker1_y || 0;
+                document.getElementById('row1_w').value = s.row1_w || 1920; document.getElementById('row1_h').value = s.row1_h || 110;
+                document.getElementById('brk_box_x').value = s.brk_box_x || 0; document.getElementById('brk_box_y').value = s.brk_box_y || 0;
+                document.getElementById('brk_box_w').value = s.brk_box_w || 280; document.getElementById('brk_box_h').value = s.brk_box_h || 110;
+                document.getElementById('clock_x').value = s.clock_x || 0; document.getElementById('clock_y').value = s.clock_y || 0;
+                document.getElementById('clock_w').value = s.clock_w || 260; document.getElementById('clock_h').value = s.clock_h || 110;
+                document.getElementById('pos_ticker2_x').value = s.ticker2_x || 0; document.getElementById('pos_ticker2_y').value = s.ticker2_y || 0;
+                document.getElementById('row2_w').value = s.row2_w || 1920; document.getElementById('row2_h').value = s.row2_h || 80;
                 document.getElementById('apts_box_w').value = s.apts_box_w || 280;
-                document.getElementById('ticker1_media').value = s.ticker1_media || '';
-                document.getElementById('brk_box_media').value = s.brk_box_media || '';
-                document.getElementById('intro_size').value = s.intro_size || 44;
-                document.getElementById('brk_box_size').value = s.brk_box_size || 32;
-                document.getElementById('apts_box_size').value = s.apts_box_size || 32;
+                document.getElementById('ticker1_media').value = s.ticker1_media || ''; document.getElementById('brk_box_media').value = s.brk_box_media || '';
+                document.getElementById('intro_size').value = s.intro_size || 44; document.getElementById('brk_box_size').value = s.brk_box_size || 32; document.getElementById('apts_box_size').value = s.apts_box_size || 32;
                 document.getElementById('lbl_intro').value = s.lbl_intro || '&#128680; FLASH NEWS &#128680;';
-                document.getElementById('lbl_break').value = s.lbl_break || 'BREAKING\nNEWS';
-                document.getElementById('lbl_news2').value = s.lbl_news2 || 'NEWS';
+                document.getElementById('lbl_break').value = s.lbl_break || 'BREAKING\nNEWS'; document.getElementById('lbl_news2').value = s.lbl_news2 || 'NEWS';
                 document.getElementById('scroll_main').value = s.scroll_main || 10;
-                document.getElementById('clock_size').value = s.clock_size || 38;
-                document.getElementById('clock_color').value = s.clock_color || '#ffffff';
-                document.getElementById('ticker1_size').value = s.ticker1_size || 40;
-                document.getElementById('ticker1_color').value = s.ticker1_color || '#ffffff';
-                document.getElementById('ticker2_size').value = s.ticker2_size || 34;
-                document.getElementById('ticker2_color').value = s.ticker2_color || '#ffffff';
-                document.getElementById('intro_color').value = s.intro_color || '#ffffff';
-                document.getElementById('brk_box_color').value = s.brk_box_color || '#ffffff';
-                document.getElementById('apts_box_color').value = s.apts_box_color || '#000000';
+                document.getElementById('clock_size').value = s.clock_size || 38; document.getElementById('clock_color').value = s.clock_color || '#ffffff';
+                document.getElementById('ticker1_size').value = s.ticker1_size || 40; document.getElementById('ticker1_color').value = s.ticker1_color || '#ffffff';
+                document.getElementById('ticker2_size').value = s.ticker2_size || 34; document.getElementById('ticker2_color').value = s.ticker2_color || '#ffffff';
+                document.getElementById('intro_color').value = s.intro_color || '#ffffff'; document.getElementById('brk_box_color').value = s.brk_box_color || '#ffffff'; document.getElementById('apts_box_color').value = s.apts_box_color || '#000000';
                 document.getElementById('bg_clock_transparent').checked = (s.bg_clock1 === 'transparent' || !s.bg_clock1);
                 document.getElementById('bg_tick1_transparent').checked = (s.bg_tick1_1 === 'transparent' || !s.bg_tick1_1);
                 document.getElementById('bg_brk_transparent').checked = (s.bg_brk_1 === 'transparent' || !s.bg_brk_1);
@@ -1572,25 +1814,20 @@ NEWS</textarea></div>
                 document.getElementById('bg_apts_1').value = (s.bg_apts_1 && s.bg_apts_1 !== 'transparent') ? s.bg_apts_1 : '#ffff00';
                 document.getElementById('bg_apts_2').value = (s.bg_apts_2 && s.bg_apts_2 !== 'transparent') ? s.bg_apts_2 : '#ffff00';
                 setTimeout(() => { document.querySelectorAll('.form-group.active textarea').forEach(el => autoResizeTextarea(el)); }, 50);
-                updatePreview();
-                return;
+                updatePreview(); return;
             }
 
-            dataList.innerHTML = '<p style="text-align:center;">Fetching...</p>';
+            dataList.innerHTML = '<p style="text-align:center; color:#aaa;">Fetching...</p>';
             const { data } = await db.from(currentTable).select('*').eq('operator_code', activeOperator).order('id', { ascending: true });
-            
             if (currentTable === 'url_playlist') {
                 let html = '<table><thead><tr><th>Start</th><th>Duration</th><th>Name</th><th>Actions</th></tr></thead><tbody>';
-                (data || []).forEach(item => { 
+                (data || []).forEach(item => {
                     const safeUrl = btoa(encodeURIComponent(item.url || ''));
                     const safeName = btoa(encodeURIComponent(item.name || ''));
                     const displayName = item.name ? item.name : 'View';
                     const attrUrl = (item.url || '').trim().replace(/"/g, '&quot;');
-                    const isSched = isScheduledItem(item.start);
-                    if (isSched && item.end && item.end !== '00:00:00') {
-                        lastScheduledEndTime = item.end;
-                    }
-                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text" title="${displayName.replace(/"/g, '&quot;')}">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`; 
+                    if (isScheduledItem(item.start) && item.end && item.end !== '00:00:00') lastScheduledEndTime = item.end;
+                    html += `<tr data-url="${attrUrl}"><td>${item.start}</td><td>${item.duration}</td><td><span class="name-text" title="${displayName.replace(/"/g, '&quot;')}">${displayName}</span></td><td style="white-space:nowrap;"><button type="button" class="btn-sm play-btn" onclick="playInstantVideo('${safeUrl}', '${safeName}')"><i class="fa-solid fa-play"></i></button><button type="button" class="btn-sm edit-btn" onclick="editVideo(${item.id}, '${safeUrl}', '${item.start}', '${item.duration}', '${item.end}', '${safeName}')"><i class="fa-solid fa-pen"></i></button><button type="button" class="btn-sm delete-btn" onclick="deleteEntry(${item.id})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
                 });
                 dataList.innerHTML = html + '</tbody></table>';
                 highlightCurrentVideo();
@@ -1600,17 +1837,12 @@ NEWS</textarea></div>
                     if (currentTable === 'slider_playlist') {
                         const directPromoUrl = normalizeDirectMediaUrl(item.image || '');
                         const mediaPreview = isDirectVideoFile(directPromoUrl)
-                            ? `<video src="${directPromoUrl}" controls muted style="width:100%; height:auto; border-radius:4px; display:block; background:#000;"></video>`
-                            : `<img src="${directPromoUrl}" style="width:100%; height:auto; border-radius:4px; display:block;">`;
-                        const safeImage = btoa(encodeURIComponent(item.image || ''));
-                        dataList.appendChild(renderCard(item.id, mediaPreview, `editPromo(${item.id}, '${safeImage}')`));
+                            ? `<video src="${directPromoUrl}" controls muted style="width:100%; height:auto; border-radius:6px; display:block; background:#000;"></video>`
+                            : `<img src="${directPromoUrl}" style="width:100%; height:auto; border-radius:6px; display:block;">`;
+                        dataList.appendChild(renderCard(item.id, mediaPreview, `editPromo(${item.id}, '${btoa(encodeURIComponent(item.image || ''))}')`));
                     } else {
-                        let content = item.text || '';
-                        let catHtml = '';
-                        if(currentTable === 'apts_text' && item.category) catHtml = `<span style="background:var(--accent-red); padding:2px 6px; border-radius:4px; font-size:10px; margin-right:8px; margin-bottom:8px; display:inline-block;">${item.category}</span><br>`;
-                        const safeText = btoa(encodeURIComponent(item.text || ''));
-                        const safeCat = btoa(encodeURIComponent(item.category || ''));
-                        dataList.appendChild(renderCard(item.id, catHtml + content, `editTextEntry(${item.id}, '${safeText}', '${safeCat}')`));
+                        let catHtml = (currentTable === 'apts_text' && item.category) ? `<span style="background:var(--accent-red); padding:2px 6px; border-radius:4px; font-size:10px; margin-right:8px; margin-bottom:6px; display:inline-block; font-weight:700;">${item.category}</span><br>` : '';
+                        dataList.appendChild(renderCard(item.id, catHtml + (item.text || ''), `editTextEntry(${item.id}, '${btoa(encodeURIComponent(item.text || ''))}', '${btoa(encodeURIComponent(item.category || ''))}')`));
                     }
                 });
             }
@@ -1627,12 +1859,9 @@ NEWS</textarea></div>
             if (currentTable === 'overlay_settings') {
                 const payload = {
                     operator_code: activeOperator,
-                    show_logo_news: document.getElementById('chk-logo-news').checked,
-                    show_logo_channel: document.getElementById('chk-logo-channel').checked,
-                    show_clock: document.getElementById('chk-clock').checked,
-                    show_promo: document.getElementById('chk-promo').checked,
-                    show_breaking: document.getElementById('chk-breaking').checked,
-                    show_apts: document.getElementById('chk-apts').checked,
+                    show_logo_news: document.getElementById('chk-logo-news').checked, show_logo_channel: document.getElementById('chk-logo-channel').checked,
+                    show_clock: document.getElementById('chk-clock').checked, show_promo: document.getElementById('chk-promo').checked,
+                    show_breaking: document.getElementById('chk-breaking').checked, show_apts: document.getElementById('chk-apts').checked,
                     logo_news_url: normalizeDirectMediaUrl(document.getElementById('input-logo-news').value) || 'news.png',
                     logo_channel_url: normalizeDirectMediaUrl(document.getElementById('input-logo-channel').value) || 'logo.png',
                     logo_x: parseInt(document.getElementById('pos_logo_x').value) || 0, logo_y: parseInt(document.getElementById('pos_logo_y').value) || 0,
@@ -1663,72 +1892,47 @@ NEWS</textarea></div>
                 const { data } = await db.from('overlay_settings').select('id').eq('operator_code', activeOperator).maybeSingle();
                 if(data) await db.from('overlay_settings').update(payload).eq('operator_code', activeOperator);
                 else await db.from('overlay_settings').insert([payload]);
-                triggerSaveSuccess(btnEl);
-                return;
+                triggerSaveSuccess(btnEl); return;
             }
-
             let payload = { operator_code: activeOperator };
             const isSchedMode = Boolean(document.getElementById('chk-mode-schedule')?.checked);
-
             if (currentTable === 'url_playlist') {
                 const rawUrl = inputUrl.value.trim();
                 payload.url = buildTwitchPlayableUrl(rawUrl) || normalizeDirectMediaUrl(rawUrl);
-                payload.duration = inputDuration.value;
-                payload.name = document.getElementById('input-name').value;
+                payload.duration = inputDuration.value; payload.name = document.getElementById('input-name').value;
                 if (isSchedMode) {
                     payload.start = inputStart.value.trim() || '07:00:00';
                     payload.end = secToTime((timeToSec(payload.start) + timeToSec(payload.duration)) % 86400);
                     lastScheduledEndTime = payload.end;
-                } else {
-                    payload.start = '00:00:00';
-                    payload.end = '00:00:00';
-                }
+                } else { payload.start = '00:00:00'; payload.end = '00:00:00'; }
             } else if (currentTable === 'slider_playlist') {
                 payload.image = normalizeDirectMediaUrl(document.getElementById('new-promo-url').value);
             } else {
-                const inTxt = document.getElementById('input-text');
-                if (inTxt) payload.text = inTxt.value;
-                if (currentTable === 'apts_text') {
-                    const inCat = document.getElementById('input-category');
-                    if (inCat) payload.category = inCat.value;
-                }
+                const inTxt = document.getElementById('input-text'); if (inTxt) payload.text = inTxt.value;
+                if (currentTable === 'apts_text') { const inCat = document.getElementById('input-category'); if (inCat) payload.category = inCat.value; }
             }
-
             const { error } = editId ? await db.from(currentTable).update(payload).eq('id', editId) : await db.from(currentTable).insert([payload]);
             if (!error) {
                 triggerSaveSuccess(btnEl);
                 const nextStart = payload.end || lastScheduledEndTime;
                 resetForm();
                 if (currentTable === 'url_playlist' && isSchedMode && autoSetNext && autoSetNext.checked) {
-                    selectScheduleMode('schedule');
-                    inputStart.value = nextStart;
-                    calculateEnd();
+                    selectScheduleMode('schedule'); inputStart.value = nextStart; calculateEnd();
                 }
                 loadData();
-            } else {
-                console.error(error);
-                alert("Database Error: " + error.message);
-            }
+            } else alert("Database Error: " + error.message);
         }
 
         document.getElementById('add-btn').addEventListener('click', function() { saveSettings(this); });
         document.getElementById('save-controls-btn').addEventListener('click', function() { saveSettings(this); });
-        
-        window.deleteEntry = async (id) => {
-            if(confirm("Confirm deletion?")) { await db.from(currentTable).delete().eq('id', id); loadData(); }
-        };
+        window.deleteEntry = async (id) => { if(confirm("Confirm deletion?")) { await db.from(currentTable).delete().eq('id', id); loadData(); } };
 
         window.clearAllPlaylist = async function() {
-            if (!activeOperator) return;
-            if (!confirm("Delete ALL videos from your Video Schedule list?")) return;
+            if (!activeOperator || !confirm("Delete ALL videos from your Video Schedule list?")) return;
             const status = document.getElementById('ai-schedule-status');
             if (status) { status.style.display = 'block'; status.textContent = 'Clearing playlist...'; }
             const { error } = await db.from('url_playlist').delete().eq('operator_code', activeOperator);
-            if (error) {
-                alert("Error clearing list: " + error.message);
-                if (status) status.textContent = 'Error: ' + error.message;
-                return;
-            }
+            if (error) { alert("Error clearing list: " + error.message); return; }
             if (status) status.textContent = 'All videos cleared from schedule.';
             await loadData();
         };
@@ -1737,31 +1941,12 @@ NEWS</textarea></div>
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             const status = document.getElementById('news-fetch-status');
             const micBtn = document.getElementById('news-mic-btn');
-            if (!SpeechRec) {
-                alert("Speech recognition is not supported here. Type your keyword or use your keyboard mic (Gboard).");
-                return;
-            }
-            const rec = new SpeechRec();
-            rec.lang = 'te-IN';
-            rec.interimResults = false;
-            rec.onstart = () => {
-                status.style.display = 'block';
-                status.textContent = 'Listening... Speak a keyword or topic.';
-                micBtn.style.background = '#ff0000';
-            };
-            rec.onresult = (e) => {
-                const transcript = e.results[0][0].transcript;
-                document.getElementById('news-keyword-input').value = transcript;
-                status.textContent = `Heard: "${transcript}" — Fetching headlines...`;
-                fetchAndSaveNews();
-            };
-            rec.onerror = (e) => {
-                status.textContent = 'Mic error: ' + e.error;
-                micBtn.style.background = '#0a84ff';
-            };
-            rec.onend = () => {
-                micBtn.style.background = '#0a84ff';
-            };
+            if (!SpeechRec) { alert("Speech recognition is not supported here."); return; }
+            const rec = new SpeechRec(); rec.lang = 'te-IN'; rec.interimResults = false;
+            rec.onstart = () => { status.style.display = 'block'; status.textContent = 'Listening...'; micBtn.style.background = '#ff0000'; };
+            rec.onresult = (e) => { document.getElementById('news-keyword-input').value = e.results[0][0].transcript; fetchAndSaveNews(); };
+            rec.onerror = (e) => { status.textContent = 'Mic error: ' + e.error; micBtn.style.background = '#0a84ff'; };
+            rec.onend = () => { micBtn.style.background = '#0a84ff'; };
             rec.start();
         };
 
@@ -1770,103 +1955,49 @@ NEWS</textarea></div>
             const url = (document.getElementById('news-source-url')?.value || '').trim();
             const q = (document.getElementById('news-keyword-input')?.value || '').trim();
             const status = document.getElementById('news-fetch-status');
-
-            if (!url) {
-                alert("Enter a news website URL or RSS feed URL first.");
-                return;
-            }
-
+            if (!url) { alert("Enter a news website URL or RSS feed URL first."); return; }
             status.style.display = 'block';
             const isScrollNews = (currentTable === 'apts_text');
-            status.textContent = isScrollNews
-                ? 'Fetching detailed news articles for scrolling...'
-                : 'Fetching breaking headlines...';
-
+            status.textContent = isScrollNews ? 'Fetching detailed news articles...' : 'Fetching breaking headlines...';
             try {
                 if (isScrollNews) {
-                    const apiUrl = `https://stream-ten-eosin.vercel.app/api/fetch-scroll-news?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=5`;
-                    const res = await fetch(apiUrl);
+                    const res = await fetch(`https://stream-ten-eosin.vercel.app/api/fetch-scroll-news?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=5`);
                     const data = await res.json();
-                    if (!res.ok || !Array.isArray(data.items) || data.items.length === 0) {
-                        status.textContent = data.error || 'No detailed articles found on that page.';
-                        return;
-                    }
-
-                    // If keyword (e.g. Amaravati) is typed, use it as Category automatically
+                    if (!res.ok || !Array.isArray(data.items) || data.items.length === 0) { status.textContent = data.error || 'No articles found.'; return; }
                     const manualCat = (document.getElementById('input-category')?.value || '').trim();
                     const finalCat = (q.includes('+') ? q.split('+').pop().trim() : (q.includes(',') ? q.split(',').pop().trim() : q)) || manualCat || '';
-
-                    if (finalCat && document.getElementById('input-category')) {
-                        document.getElementById('input-category').value = finalCat;
-                    }
-
-                    const rows = data.items.map(item => ({
-                        operator_code: activeOperator,
-                        category: finalCat || item.category || '',
-                        text: item.text
-                    }));
-
-                    const { error } = await db.from('apts_text').insert(rows);
-                    if (error) throw error;
-                    status.textContent = `Added ${rows.length} detailed news items${finalCat ? ` (${finalCat})` : ''}!`;
+                    const rows = data.items.map(item => ({ operator_code: activeOperator, category: finalCat || item.category || '', text: item.text }));
+                    const { error } = await db.from('apts_text').insert(rows); if (error) throw error;
+                    status.textContent = `Added ${rows.length} detailed news items!`;
                 } else {
-                    const apiUrl = `https://stream-ten-eosin.vercel.app/api/fetch-breaking?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=10`;
-                    const res = await fetch(apiUrl);
+                    const res = await fetch(`https://stream-ten-eosin.vercel.app/api/fetch-breaking?url=${encodeURIComponent(url)}&q=${encodeURIComponent(q)}&limit=10`);
                     const data = await res.json();
-                    if (!res.ok || !Array.isArray(data.headlines) || data.headlines.length === 0) {
-                        status.textContent = data.error || 'No breaking headlines found on that page.';
-                        return;
-                    }
-
-                    const rows = data.headlines.map(text => ({
-                        operator_code: activeOperator,
-                        text
-                    }));
-
-                    const { error } = await db.from('slider_text').insert(rows);
-                    if (error) throw error;
+                    if (!res.ok || !Array.isArray(data.headlines) || data.headlines.length === 0) { status.textContent = data.error || 'No headlines found.'; return; }
+                    const rows = data.headlines.map(text => ({ operator_code: activeOperator, text }));
+                    const { error } = await db.from('slider_text').insert(rows); if (error) throw error;
                     status.textContent = `Added ${rows.length} breaking alerts!`;
                 }
-
                 await loadData();
-            } catch (err) {
-                console.error(err);
-                status.textContent = 'Error: ' + err.message;
-            }
+            } catch (err) { status.textContent = 'Error: ' + err.message; }
         };
 
         window.clearAllNews = async function() {
-            if (!activeOperator) return;
-            if (currentTable !== 'apts_text' && currentTable !== 'slider_text') return;
+            if (!activeOperator || (currentTable !== 'apts_text' && currentTable !== 'slider_text')) return;
             const label = currentTable === 'apts_text' ? 'News' : 'Breaking Alert';
             if (!confirm(`Delete ALL items from ${label}?`)) return;
-            const status = document.getElementById('news-fetch-status');
-            if (status) { status.style.display = 'block'; status.textContent = `Clearing ${label}...`; }
             const { error } = await db.from(currentTable).delete().eq('operator_code', activeOperator);
-            if (error) {
-                alert('Error clearing list: ' + error.message);
-                if (status) status.textContent = 'Error: ' + error.message;
-                return;
-            }
-            if (status) status.textContent = `All ${label} items cleared.`;
+            if (error) { alert('Error: ' + error.message); return; }
             await loadData();
         };
 
         function startVoiceSchedule() {
             const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRec) { alert("Speech recognition is not supported in this browser. Type your topics instead."); return; }
+            if (!SpeechRec) { alert("Speech recognition is not supported in this browser."); return; }
             const status = document.getElementById('ai-schedule-status');
             const micBtn = document.getElementById('mic-btn');
-            const rec = new SpeechRec();
-            rec.lang = 'en-IN';
-            rec.interimResults = false;
-            rec.onstart = () => { status.style.display = 'block'; status.textContent = 'Listening... Speak your topics (e.g. telugu songs, comedy, movies).'; micBtn.style.background = '#ff0000'; };
-            rec.onresult = (e) => {
-                const transcript = e.results[0][0].transcript;
-                document.getElementById('voice-prompt-input').value = transcript;
-                status.textContent = `Heard: "${transcript}" — Building schedule...`;
-                generate24HourSchedule();
-            };
+            const rec = new SpeechRec(); rec.lang = 'en-IN'; rec.interimResults = false;
+            rec.onstart = () => { status.style.display = 'block'; status.textContent = 'Listening...'; micBtn.style.background = '#ff0000'; };
+            rec.onresult = (e) => { document.getElementById('voice-prompt-input').value = e.results[0][0].transcript; generate24HourSchedule(); };
             rec.onerror = (e) => { status.textContent = 'Mic error: ' + e.error; micBtn.style.background = '#0a84ff'; };
             rec.onend = () => { micBtn.style.background = '#0a84ff'; };
             rec.start();
@@ -1875,85 +2006,49 @@ NEWS</textarea></div>
         async function generate24HourSchedule() {
             const rawPrompt = document.getElementById('voice-prompt-input').value.trim();
             const status = document.getElementById('ai-schedule-status');
-            if (!rawPrompt) { alert("Speak or type topics separated by commas (e.g. telugu songs, comedy scenes, movies)"); return; }
-            status.style.display = 'block';
-            status.textContent = 'Searching YouTube (no API key)...';
-
+            if (!rawPrompt) { alert("Speak or type topics separated by commas."); return; }
+            status.style.display = 'block'; status.textContent = 'Searching YouTube...';
             const isSchedMode = Boolean(document.getElementById('chk-mode-schedule')?.checked);
             const timeMatch = rawPrompt.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
-            let forcedStart = '00:00:00';
-            if (timeMatch) {
-                const p = timeMatch[1].split(':');
-                forcedStart = `${p[0].padStart(2, '0')}:${p[1].padStart(2, '0')}:${(p[2] || '00').padStart(2, '0')}`;
-            } else if (isSchedMode) {
-                forcedStart = (inputStart.value || '07:00:00').trim();
-            }
-
-            const cleanPrompt = rawPrompt.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '').trim();
-            const topics = cleanPrompt.split(/,| and /i).map(t => t.trim()).filter(Boolean);
+            let forcedStart = timeMatch ? `${timeMatch[1].split(':')[0].padStart(2,'0')}:${timeMatch[1].split(':')[1].padStart(2,'0')}:${(timeMatch[1].split(':')[2]||'00').padStart(2,'0')}` : (isSchedMode ? (inputStart.value || '07:00:00').trim() : '00:00:00');
+            const topics = rawPrompt.replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, '').trim().split(/,| and /i).map(t => t.trim()).filter(Boolean);
             let pool = [];
-
             try {
                 for (const topic of topics) {
                     const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20`);
                     const data = await res.json();
                     if (Array.isArray(data.videos)) pool.push(...data.videos);
                 }
-                if (pool.length === 0) { status.textContent = 'No videos found. Try different keywords.'; return; }
-
-                const TARGET_SEC = 86400;
-                let totalSec = 0;
-                let chainStartSec = timeToSec(forcedStart);
-                let idx = 0;
-                const rows = [];
-
-                while (totalSec < TARGET_SEC) {
-                    const item = pool[idx % pool.length];
-                    const durSec = window.timeToSec(item.duration);
+                if (pool.length === 0) { status.textContent = 'No videos found.'; return; }
+                let totalSec = 0, chainStartSec = timeToSec(forcedStart), idx = 0; const rows = [];
+                while (totalSec < 86400) {
+                    const item = pool[idx % pool.length]; const durSec = window.timeToSec(item.duration);
                     if (durSec <= 0) { idx++; continue; }
-
                     if (isSchedMode || timeMatch) {
-                        const startStr = secToTime(chainStartSec % 86400);
-                        const endStr = secToTime((chainStartSec + durSec) % 86400);
-                        rows.push({ operator_code: activeOperator, url: item.url, name: item.name, start: startStr, duration: item.duration, end: endStr });
+                        rows.push({ operator_code: activeOperator, url: item.url, name: item.name, start: secToTime(chainStartSec % 86400), duration: item.duration, end: secToTime((chainStartSec + durSec) % 86400) });
                         chainStartSec += durSec;
                     } else {
                         rows.push({ operator_code: activeOperator, url: item.url, name: item.name, start: '00:00:00', duration: item.duration, end: '00:00:00' });
                     }
-
-                    totalSec += durSec;
-                    idx++;
+                    totalSec += durSec; idx++;
                     if (timeMatch && !isSchedMode) break;
                 }
-
-                const { error } = await db.from('url_playlist').insert(rows);
-                if (error) throw error;
+                const { error } = await db.from('url_playlist').insert(rows); if (error) throw error;
                 status.textContent = `Saved ${rows.length} videos (${secToTime(Math.min(totalSec, 86400))} total)!`;
                 await loadData();
-            } catch (err) {
-                console.error(err);
-                status.textContent = 'Error: ' + err.message;
-            }
+            } catch (err) { status.textContent = 'Error: ' + err.message; }
         }
         
-        function resetForm() { 
+        function resetForm() {
             editId = null;
-            const addBtn1 = document.getElementById('add-btn');
-            const addBtn2 = document.getElementById('save-controls-btn');
+            const addBtn1 = document.getElementById('add-btn'); const addBtn2 = document.getElementById('save-controls-btn');
             if(addBtn1) addBtn1.innerHTML = '<i class="fa-solid fa-save"></i> Save Changes';
             if(addBtn2) addBtn2.innerHTML = '<i class="fa-solid fa-save"></i> Save Changes';
             if(cancelEditBtn) cancelEditBtn.style.display = 'none';
-            const clearInput = (id, defaultVal = '') => { const el = document.getElementById(id); if(el) { el.value = defaultVal; autoResizeTextarea(el); } };
-            clearInput('input-url');
-            clearInput('input-duration', '00:00:00');
-            clearInput('input-end', '00:00:00');
-            clearInput('input-name');
-            clearInput('input-text');
-            clearInput('input-category');
-            clearInput('new-promo-url');
-            if (!document.getElementById('chk-mode-schedule')?.checked) {
-                clearInput('input-start', '00:00:00');
-            }
+            ['input-url','input-name','input-text','input-category','new-promo-url'].forEach(id => { const el = document.getElementById(id); if(el) { el.value = ''; autoResizeTextarea(el); } });
+            document.getElementById('input-duration').value = '00:00:00';
+            document.getElementById('input-end').value = '00:00:00';
+            if (!document.getElementById('chk-mode-schedule')?.checked) document.getElementById('input-start').value = '00:00:00';
             const tpContainer = document.getElementById('test-player-container'); if(tpContainer) tpContainer.style.display = 'none';
             const tPlayer = document.getElementById('test-player'); if(tPlayer) tPlayer.src = '';
             const vPlayer = document.getElementById('test-video-player'); if(vPlayer) { vPlayer.pause(); vPlayer.src = ''; }
@@ -1963,6 +2058,7 @@ NEWS</textarea></div>
         
         cancelEditBtn.onclick = resetForm;
         syncBorderColorUI('#ffd700');
+        renderStyle2HostInputs(1, ['']);
         
         setTimeout(() => {
             const savedCode = localStorage.getItem('mytv_saved_operator_code');
