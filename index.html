@@ -62,6 +62,9 @@
         .section-box { background: var(--bg-panel); border: 1px solid #2b2b30; border-radius: 10px; padding: 13px; margin-bottom: 12px; }
         .section-title { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--accent-red); margin-bottom: 10px; letter-spacing: 0.6px; display: flex; align-items: center; justify-content: space-between; }
         .section-title i { margin-right: 5px; }
+        .source-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+        .source-chip { background: #1e1e24; color: #bbb; border: 1px solid #35353c; border-radius: 16px; padding: 5px 10px; font-size: 11px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+        .source-chip:hover, .source-chip.active { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
         .dest-card { background: #19191d; border: 1px solid #303036; border-radius: 10px; padding: 12px; margin-bottom: 10px; transition: border-color 0.2s; }
         .dest-card.enabled { border-color: #28a745; }
         .dest-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -221,9 +224,17 @@
 
                 <div class="section-box" style="border-style:dashed;">
                     <div class="section-title"><span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Voice 24-Hour Scheduler</span></div>
-                    <input type="text" id="voice-source-url" placeholder="Website URL (e.g. youtube, dailymotion, youtube.com)">
+                    <input type="text" id="voice-source-url" placeholder="Website URL (default: YouTube | e.g. https://archive.org, dailymotion.com)">
+                    <div class="source-chips">
+                        <button type="button" class="source-chip active" onclick="pickSearchSource('https://www.youtube.com', this)">YouTube</button>
+                        <button type="button" class="source-chip" onclick="pickSearchSource('https://archive.org', this)">Archive.org</button>
+                        <button type="button" class="source-chip" onclick="pickSearchSource('https://www.dailymotion.com', this)">Dailymotion</button>
+                        <button type="button" class="source-chip" onclick="pickSearchSource('https://odysee.com', this)">Odysee</button>
+                        <button type="button" class="source-chip" onclick="pickSearchSource('https://vimeo.com', this)">Vimeo</button>
+                        <button type="button" class="source-chip" onclick="pickSearchSource('https://atoplay.com', this)">AtoPlay</button>
+                    </div>
                     <div class="toolbar-inline">
-                        <input type="text" id="voice-prompt-input" placeholder="e.g. telugu songs, comedy scenes, old movies" style="margin-bottom:0; flex:1; min-width:160px;">
+                        <input type="text" id="voice-prompt-input" placeholder="e.g. telugu movies, songs, comedy scenes" style="margin-bottom:0; flex:1; min-width:160px;">
                         <button type="button" id="mic-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#0a84ff;" onclick="startVoiceSchedule()" title="Speak command"><i class="fa-solid fa-microphone"></i></button>
                         <button type="button" id="gen-24h-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#28a745; white-space:nowrap;" onclick="generate24HourSchedule()">Build 24h</button>
                         <button type="button" id="clear-all-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#ff453a; white-space:nowrap;" onclick="clearAllPlaylist()" title="Clear all"><i class="fa-solid fa-trash"></i> Clear All</button>
@@ -247,7 +258,7 @@
 
                 <div class="section-box">
                     <div class="section-title"><span><i class="fa-solid fa-film"></i> Add / Edit Video Entry</span></div>
-                    <label>Source URL (YouTube, Dailymotion, Kick, Twitch, MP4, or Image)</label>
+                    <label>Source URL (YouTube, Archive.org, Dailymotion, Vimeo, Odysee, Kick, Twitch, MP4, or Image)</label>
                     <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
                     
                     <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
@@ -728,6 +739,13 @@ NEWS</textarea></div>
             custom: ''
         };
 
+        window.pickSearchSource = function(url, btn) {
+            const inp = document.getElementById('voice-source-url');
+            if (inp) inp.value = url;
+            document.querySelectorAll('.source-chip').forEach(c => c.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        };
+
         function isScheduledItem(startStr) {
             const s = (startStr || '').trim();
             return s !== '' && s !== '00:00:00';
@@ -804,6 +822,30 @@ NEWS</textarea></div>
             if (!url) return null;
             const m = url.match(/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/i);
             return m ? m[1] : null;
+        }
+
+        function extractArchiveId(url) {
+            if (!url) return null;
+            const m = url.match(/archive\.org\/(?:details|embed|download)\/([^/?#]+)/i);
+            return m ? m[1] : null;
+        }
+
+        function extractVimeoId(url) {
+            if (!url) return null;
+            const m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/i);
+            return m ? m[1] : null;
+        }
+
+        function parseRuntimeToSec(raw) {
+            if (raw === undefined || raw === null) return 0;
+            const s = String(Array.isArray(raw) ? raw[0] : raw).trim();
+            if (!s) return 0;
+            if (/^\d+(\.\d+)?$/.test(s)) return Math.floor(parseFloat(s));
+            const parts = s.split(':').map(Number);
+            if (parts.some(isNaN)) return 0;
+            if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            if (parts.length === 2) return parts[0] * 60 + parts[1];
+            return parts[0] || 0;
         }
 
         function normalizeHexColor(val, fallback = '#ffd700') {
@@ -1516,10 +1558,25 @@ NEWS</textarea></div>
             }
             const dmId = extractDailymotionVideoId(url);
             if (dmId) { fetchDailymotionDuration(dmId); return; }
+            const archId = extractArchiveId(url);
+            if (archId) { fetchArchiveDuration(archId); return; }
             const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) fetchYoutubeDuration(ytMatch[1]);
             else fetchHTML5VideoDuration(normalizeDirectMediaUrl(url));
         });
+
+        async function fetchArchiveDuration(identifier) {
+            inputDuration.value = "Fetching...";
+            try {
+                const res = await fetch(`https://archive.org/metadata/${encodeURIComponent(identifier)}`);
+                const data = await res.json();
+                const files = Array.isArray(data.files) ? data.files : [];
+                const vidFile = files.find(f => f.length && /\.(mp4|mkv|avi|ogv|webm|mov)$/i.test(f.name || ''));
+                const secs = vidFile ? parseRuntimeToSec(vidFile.length) : parseRuntimeToSec(data.metadata && data.metadata.runtime);
+                if (secs > 0) { inputDuration.value = secToTime(secs); inputDuration.dispatchEvent(new Event('input')); return; }
+            } catch (e) {}
+            if (inputDuration.value === "Fetching...") { inputDuration.value = "00:00:00"; inputDuration.dispatchEvent(new Event('input')); }
+        }
 
         async function fetchDailymotionDuration(videoId) {
             inputDuration.value = "Fetching...";
@@ -1589,16 +1646,26 @@ NEWS</textarea></div>
             container.style.display = 'block';
             const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
             const dmId = extractDailymotionVideoId(url);
+            const archId = extractArchiveId(url);
+            const vimeoId = extractVimeoId(url);
             const kickEmbed = buildKickEmbedUrl(url, false);
             const twitchEmbed = buildTwitchEmbedUrl(url, false);
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) {
                 videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 iframePlayer.style.display = 'block'; iframePlayer.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`;
+            } else if (archId) {
+                videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
+                iframePlayer.style.display = 'block'; iframePlayer.src = `https://archive.org/embed/${encodeURIComponent(archId)}?autoplay=1`;
             } else if (dmId) {
                 videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 iframePlayer.style.display = 'block'; iframePlayer.src = `https://www.dailymotion.com/embed/video/${encodeURIComponent(dmId)}?autoplay=1`;
+            } else if (vimeoId) {
+                videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
+                iframePlayer.style.display = 'block'; iframePlayer.src = `https://player.vimeo.com/video/${encodeURIComponent(vimeoId)}?autoplay=1`;
             } else if (kickEmbed) {
                 videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
@@ -2030,20 +2097,55 @@ NEWS</textarea></div>
 
         async function searchVideosBySource(sourceInput, topic) {
             const src = (sourceInput || '').trim().toLowerCase();
+
+            // 1. Internet Archive (archive.org) - direct public JSON search API
+            if (src.includes('archive.org')) {
+                const q = `(${topic}) AND mediatype:(movies)`;
+                const url = `https://archive.org/advancedsearch.php?q=${encodeURIComponent(q)}&fl[]=identifier&fl[]=title&fl[]=runtime&rows=20&page=1&output=json`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const docs = (data && data.response && Array.isArray(data.response.docs)) ? data.response.docs : [];
+                return docs.filter(d => d.identifier).map(d => {
+                    const secs = parseRuntimeToSec(d.runtime) || 5400; // default 1h30m if runtime missing
+                    const title = Array.isArray(d.title) ? d.title[0] : (d.title || d.identifier);
+                    return {
+                        url: `https://archive.org/embed/${encodeURIComponent(d.identifier)}`,
+                        name: String(title).trim(),
+                        duration: secToTime(secs)
+                    };
+                });
+            }
+
+            // 2. Dailymotion (dailymotion.com) - direct public JSON search API
             if (src.includes('dailymotion') || src.includes('dai.ly')) {
                 const dmRes = await fetch(`https://api.dailymotion.com/videos?search=${encodeURIComponent(topic)}&fields=id,title,duration,url&limit=20`);
                 const dmData = await dmRes.json();
                 if (Array.isArray(dmData.list)) {
                     return dmData.list.filter(v => v.duration > 0).map(v => ({
-                        url: `https://www.dailymotion.com/video/${v.id}`,
+                        url: `https://www.dailymotion.com/embed/video/${encodeURIComponent(v.id)}`,
                         name: v.title || 'Dailymotion Video',
                         duration: secToTime(v.duration)
                     }));
                 }
                 return [];
             }
-            const sourceParam = src ? `&source=${encodeURIComponent(sourceInput.trim())}` : '';
-            const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20${sourceParam}`);
+
+            // 3. Other sites (odysee.com, vimeo.com, atoplay.com) - require backend API support
+            const isExplicitYoutube = !src || src.includes('youtube') || src.includes('youtu.be');
+            if (!isExplicitYoutube) {
+                const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20&source=${encodeURIComponent(sourceInput.trim())}`);
+                const data = await res.json();
+                const vids = Array.isArray(data.videos) ? data.videos : [];
+                // Never silently return YouTube results when the operator asked for a different site
+                const filtered = vids.filter(v => !(v.url || '').toLowerCase().includes('youtube.com') && !(v.url || '').toLowerCase().includes('youtu.be'));
+                if (filtered.length === 0) {
+                    throw new Error(`No ${sourceInput.trim()} search results returned yet. Please add ${sourceInput.trim()} support to /api/yt-search, or use Archive.org / Dailymotion / YouTube.`);
+                }
+                return filtered;
+            }
+
+            // 4. Default: YouTube
+            const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20`);
             const data = await res.json();
             return Array.isArray(data.videos) ? data.videos : [];
         }
@@ -2065,7 +2167,7 @@ NEWS</textarea></div>
                     const videos = await searchVideosBySource(sourceInput, topic);
                     if (videos.length > 0) pool.push(...videos);
                 }
-                if (pool.length === 0) { status.textContent = 'No videos found.'; return; }
+                if (pool.length === 0) { status.textContent = `No videos found on ${displaySource}.`; return; }
                 let totalSec = 0, chainStartSec = timeToSec(forcedStart), idx = 0; const rows = [];
                 while (totalSec < 86400) {
                     const item = pool[idx % pool.length]; const durSec = window.timeToSec(item.duration);
@@ -2080,7 +2182,7 @@ NEWS</textarea></div>
                     if (timeMatch && !isSchedMode) break;
                 }
                 const { error } = await db.from('url_playlist').insert(rows); if (error) throw error;
-                status.textContent = `Saved ${rows.length} videos (${secToTime(Math.min(totalSec, 86400))} total)!`;
+                status.textContent = `Saved ${rows.length} ${displaySource} videos (${secToTime(Math.min(totalSec, 86400))} total)!`;
                 await loadData();
             } catch (err) { status.textContent = 'Error: ' + err.message; }
         }
