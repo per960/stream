@@ -221,6 +221,7 @@
 
                 <div class="section-box" style="border-style:dashed;">
                     <div class="section-title"><span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Voice 24-Hour Scheduler</span></div>
+                    <input type="text" id="voice-source-url" placeholder="Website URL (e.g. youtube, dailymotion, youtube.com)">
                     <div class="toolbar-inline">
                         <input type="text" id="voice-prompt-input" placeholder="e.g. telugu songs, comedy scenes, old movies" style="margin-bottom:0; flex:1; min-width:160px;">
                         <button type="button" id="mic-btn" class="action-btn" style="width:auto; padding:10px 14px; background:#0a84ff;" onclick="startVoiceSchedule()" title="Speak command"><i class="fa-solid fa-microphone"></i></button>
@@ -246,7 +247,7 @@
 
                 <div class="section-box">
                     <div class="section-title"><span><i class="fa-solid fa-film"></i> Add / Edit Video Entry</span></div>
-                    <label>Source URL (YouTube, Kick, Twitch, MP4, or Image)</label>
+                    <label>Source URL (YouTube, Dailymotion, Kick, Twitch, MP4, or Image)</label>
                     <textarea id="input-url" placeholder="Paste link here..." rows="2"></textarea>
                     
                     <div class="checkbox-group" style="display:none;"><input type="checkbox" id="auto-start-checkbox" checked><span>Auto-chain end time to next start time</span></div>
@@ -797,6 +798,12 @@ NEWS</textarea></div>
             try { if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)$/i.test(new URL(clean).pathname)) return true; }
             catch (e) { if (/\.(jpg|jpeg|png|gif|webp|bmp|svg|avif)(\?.*|#.*)?$/i.test(clean)) return true; }
             return false;
+        }
+
+        function extractDailymotionVideoId(url) {
+            if (!url) return null;
+            const m = url.match(/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/i);
+            return m ? m[1] : null;
         }
 
         function normalizeHexColor(val, fallback = '#ffd700') {
@@ -1507,10 +1514,22 @@ NEWS</textarea></div>
             if (isDirectImageFile(url) || url.includes('/live/') || url.includes('live_stream') || url.toLowerCase().includes('twitch.tv') || url.toLowerCase().includes('kick.com')) {
                 inputDuration.value = "00:00:00"; inputDuration.dispatchEvent(new Event('input')); return;
             }
+            const dmId = extractDailymotionVideoId(url);
+            if (dmId) { fetchDailymotionDuration(dmId); return; }
             const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) fetchYoutubeDuration(ytMatch[1]);
             else fetchHTML5VideoDuration(normalizeDirectMediaUrl(url));
         });
+
+        async function fetchDailymotionDuration(videoId) {
+            inputDuration.value = "Fetching...";
+            try {
+                const res = await fetch(`https://api.dailymotion.com/video/${encodeURIComponent(videoId)}?fields=duration`);
+                const data = await res.json();
+                if (data && data.duration > 0) { inputDuration.value = secToTime(data.duration); inputDuration.dispatchEvent(new Event('input')); return; }
+            } catch (e) {}
+            if (inputDuration.value === "Fetching...") { inputDuration.value = "00:00:00"; inputDuration.dispatchEvent(new Event('input')); }
+        }
 
         function fetchTwitchDuration(videoId) {
             if (typeof Twitch === 'undefined' || !Twitch.Player) { inputDuration.value = "00:00:00"; inputDuration.dispatchEvent(new Event('input')); return; }
@@ -1569,12 +1588,17 @@ NEWS</textarea></div>
             const imagePlayer = document.getElementById('test-image-player');
             container.style.display = 'block';
             const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|live\/|shorts\/|watch\?v=|watch\?.+&v=))([^&#?]+)/);
+            const dmId = extractDailymotionVideoId(url);
             const kickEmbed = buildKickEmbedUrl(url, false);
             const twitchEmbed = buildTwitchEmbedUrl(url, false);
             if (ytMatch && ytMatch[1] && ytMatch[1].length === 11) {
                 videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
                 iframePlayer.style.display = 'block'; iframePlayer.src = `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1`;
+            } else if (dmId) {
+                videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
+                if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
+                iframePlayer.style.display = 'block'; iframePlayer.src = `https://www.dailymotion.com/embed/video/${encodeURIComponent(dmId)}?autoplay=1`;
             } else if (kickEmbed) {
                 videoPlayer.style.display = 'none'; videoPlayer.pause(); videoPlayer.src = '';
                 if (imagePlayer) { imagePlayer.style.display = 'none'; imagePlayer.removeAttribute('src'); }
@@ -1608,7 +1632,6 @@ NEWS</textarea></div>
             if (maxDevices <= 0) {
                 loadDiv.style.display = 'none'; errDiv.innerText = "Contact Admin."; errDiv.style.display = 'block'; return;
             }
-            // Only count index.html devices (device_type = 'index')
             const { data: devData, error: devErr } = await db.from('operator_devices').select('*').eq('operator_code', code).eq('device_type', 'index');
             if (devErr) {
                 loadDiv.style.display = 'none'; errDiv.innerText = "Database Error"; errDiv.style.display = 'block'; return;
@@ -1933,6 +1956,8 @@ NEWS</textarea></div>
             if (status) { status.style.display = 'block'; status.textContent = 'Clearing playlist...'; }
             const { error } = await db.from('url_playlist').delete().eq('operator_code', activeOperator);
             if (error) { alert("Error clearing list: " + error.message); return; }
+            await db.from('operators').update({ instant_play_url: null, instant_play_at: 0 }).eq('code', activeOperator);
+            activeInstantUrl = null;
             if (status) status.textContent = 'All videos cleared from schedule.';
             await loadData();
         };
@@ -2003,11 +2028,33 @@ NEWS</textarea></div>
             rec.start();
         }
 
+        async function searchVideosBySource(sourceInput, topic) {
+            const src = (sourceInput || '').trim().toLowerCase();
+            if (src.includes('dailymotion') || src.includes('dai.ly')) {
+                const dmRes = await fetch(`https://api.dailymotion.com/videos?search=${encodeURIComponent(topic)}&fields=id,title,duration,url&limit=20`);
+                const dmData = await dmRes.json();
+                if (Array.isArray(dmData.list)) {
+                    return dmData.list.filter(v => v.duration > 0).map(v => ({
+                        url: `https://www.dailymotion.com/video/${v.id}`,
+                        name: v.title || 'Dailymotion Video',
+                        duration: secToTime(v.duration)
+                    }));
+                }
+                return [];
+            }
+            const sourceParam = src ? `&source=${encodeURIComponent(sourceInput.trim())}` : '';
+            const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20${sourceParam}`);
+            const data = await res.json();
+            return Array.isArray(data.videos) ? data.videos : [];
+        }
+
         async function generate24HourSchedule() {
+            const sourceInput = (document.getElementById('voice-source-url')?.value || '').trim();
             const rawPrompt = document.getElementById('voice-prompt-input').value.trim();
             const status = document.getElementById('ai-schedule-status');
             if (!rawPrompt) { alert("Speak or type topics separated by commas."); return; }
-            status.style.display = 'block'; status.textContent = 'Searching YouTube...';
+            const displaySource = sourceInput || 'YouTube';
+            status.style.display = 'block'; status.textContent = `Searching ${displaySource}...`;
             const isSchedMode = Boolean(document.getElementById('chk-mode-schedule')?.checked);
             const timeMatch = rawPrompt.match(/\b(\d{1,2}:\d{2}(?::\d{2})?)\b/);
             let forcedStart = timeMatch ? `${timeMatch[1].split(':')[0].padStart(2,'0')}:${timeMatch[1].split(':')[1].padStart(2,'0')}:${(timeMatch[1].split(':')[2]||'00').padStart(2,'0')}` : (isSchedMode ? (inputStart.value || '07:00:00').trim() : '00:00:00');
@@ -2015,9 +2062,8 @@ NEWS</textarea></div>
             let pool = [];
             try {
                 for (const topic of topics) {
-                    const res = await fetch(`https://stream-ten-eosin.vercel.app/api/yt-search?q=${encodeURIComponent(topic)}&limit=20`);
-                    const data = await res.json();
-                    if (Array.isArray(data.videos)) pool.push(...data.videos);
+                    const videos = await searchVideosBySource(sourceInput, topic);
+                    if (videos.length > 0) pool.push(...videos);
                 }
                 if (pool.length === 0) { status.textContent = 'No videos found.'; return; }
                 let totalSec = 0, chainStartSec = timeToSec(forcedStart), idx = 0; const rows = [];
